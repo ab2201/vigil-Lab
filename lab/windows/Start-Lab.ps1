@@ -27,7 +27,8 @@
 #>
 [CmdletBinding()]
 param(
-    # WSL distro name as `wsl -l` shows it. Empty = the default distro.
+    # WSL distro name as `wsl -l` shows it. Empty = the first distro with dockerd and the
+    # Wazuh folder, else the WSL default.
     [string]$Distro = "",
     # Paths inside WSL. ~ is the WSL user's home.
     [string]$WazuhDir = "~/wazuh-docker/single-node",
@@ -130,6 +131,17 @@ $distros = (& wsl.exe -l -q) -replace "`0", "" | Where-Object { $_.Trim() } | Fo
 if ($Distro -and ($distros -notcontains $Distro)) {
     Add-Result "WSL" "FAIL" "Distro '$Distro' not found. Installed: $($distros -join ', ')"
     Show-Summary; Stop-Transcript | Out-Null; exit 1
+}
+# No -Distro: use the distro that holds the lab (has dockerd and the Wazuh folder),
+# not just the WSL default, which may be another Ubuntu or Docker Desktop's own.
+if (-not $Distro) {
+    foreach ($candidate in ($distros | Where-Object { $_ -notmatch "^docker-desktop" })) {
+        $Distro = $candidate
+        $probe = Invoke-Wsl "command -v dockerd >/dev/null && test -d $WazuhDir && echo lab"
+        if ($probe.Output -match "lab") { break }
+        $Distro = ""
+    }
+    if ($Distro) { Write-Host "    found the lab in distro $Distro" }
 }
 $who = Invoke-Wsl "echo `$(whoami)@`$(hostname)"
 if ($who.ExitCode -ne 0) {

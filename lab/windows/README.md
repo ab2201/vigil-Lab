@@ -28,7 +28,7 @@ or double-click `Start-Lab.cmd`.
 
 | Option | What it does |
 | --- | --- |
-| `-Distro Ubuntu-24.04` | Use this WSL distro instead of the default |
+| `-Distro Ubuntu-24.04` | Use this WSL distro. Without it, the script picks the distro that has `dockerd` and the Wazuh folder |
 | `-WazuhDir`, `-VigilDir` | Paths inside WSL, if yours differ |
 | `-OllamaUrl http://...:11434` | Check Ollama as Vigil's gateway would reach it |
 | `-SkipWazuh`, `-SkipVigil` | Leave one out |
