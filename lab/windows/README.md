@@ -3,7 +3,7 @@
 `Start-Lab.ps1` brings the Vigil Lab up on the Windows host in one go and prints a status table:
 
 1. Starts the WSL distro and keeps it running in the background (WSL stops idle distros).
-2. Makes sure Docker answers inside WSL (starts Docker Desktop, or the docker service in WSL).
+2. Makes sure Docker answers inside WSL. The lab uses Docker Engine installed in the distro, not Docker Desktop, so it starts that engine; Docker Desktop is tried only when the distro has no `dockerd`.
 3. Wazuh: `docker compose up -d` in `~/wazuh-docker/single-node`, then waits for the indexer (9200), manager API (55000) and dashboard (443).
 4. Ollama: checks `<OllamaUrl>/api/version` if you pass `-OllamaUrl`.
 5. Vigil: `./start.sh -d` in `~/vigil-lab` (API, console and SOC daemon), then waits for ports 6987 and 6988.

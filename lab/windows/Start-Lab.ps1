@@ -89,7 +89,7 @@ function Wait-Http([string]$Url, [int[]]$Codes, [int]$Seconds) {
 }
 
 function Show-Summary {
-    $width = ($script:Results | ForEach-Object { $_.Service.Length } | Measure-Object -Maximum).Maximum
+    $width = [Math]::Max(7, ($script:Results | ForEach-Object { $_.Service.Length } | Measure-Object -Maximum).Maximum)
     Write-Host ""
     Write-Host ("{0}  {1,-5} {2}" -f "Service".PadRight($width), "State", "Detail")
     Write-Host ("{0}  {1,-5} {2}" -f ("-" * $width), "-----", "------")
@@ -136,7 +136,12 @@ if ($who.ExitCode -ne 0) {
     Add-Result "WSL" "FAIL" "Could not start the distro: $($who.Output)"
     Show-Summary; Stop-Transcript | Out-Null; exit 1
 }
-Add-Result "WSL" "OK" ("distro " + $(if ($Distro) { $Distro } else { "(default)" }))
+$whoName = $who.Output.Trim()
+if ($whoName -match "@docker-desktop") {
+    Add-Result "WSL" "FAIL" "the default distro is Docker Desktop's own; pass -Distro Ubuntu-24.04 (installed: $($distros -join ', '))"
+    Show-Summary; Stop-Transcript | Out-Null; exit 1
+}
+Add-Result "WSL" "OK" ("distro " + $(if ($Distro) { $Distro } else { "(default)" }) + ", $whoName")
 
 # --- stop --------------------------------------------------------------------------
 if ($Stop) {
@@ -168,15 +173,25 @@ if (-not $alive) {
 }
 
 # --- docker ------------------------------------------------------------------------
+# The lab runs Docker Engine inside WSL (decided 2026-10-23: lighter, works with mirrored
+# networking), not Docker Desktop. Docker Desktop is used only when the distro has no
+# dockerd of its own.
 Write-Step "Docker"
 if (-not (Test-Docker)) {
-    $desktop = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
-    if (Test-Path $desktop) {
-        Write-Host "    starting Docker Desktop"
-        Start-Process -FilePath $desktop | Out-Null
+    $hasEngine = (Invoke-Wsl "command -v dockerd >/dev/null && echo yes").Output -match "yes"
+    if ($hasEngine) {
+        Write-Host "    starting Docker Engine inside WSL"
+        $r = Invoke-Wsl "systemctl start docker 2>/dev/null || service docker start" -Root
+        if ($r.ExitCode -ne 0) { Write-Host "    $($r.Output)" -ForegroundColor Yellow }
     } else {
-        Write-Host "    starting the docker service inside WSL"
-        Invoke-Wsl "service docker start || systemctl start docker" -Root | Out-Null
+        $desktop = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+        if (Test-Path $desktop) {
+            Write-Host "    no dockerd in the distro; starting Docker Desktop (needs WSL integration on for this distro)"
+            Start-Process -FilePath $desktop | Out-Null
+        } else {
+            Add-Result "Docker" "FAIL" "no dockerd in the distro and no Docker Desktop. Install Docker Engine in WSL"
+            Show-Summary; Stop-Transcript | Out-Null; exit 1
+        }
     }
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while (-not (Test-Docker) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5 }
@@ -185,7 +200,8 @@ if (Test-Docker) {
     $ver = (Invoke-Wsl "docker version --format '{{.Server.Version}}'").Output.Trim()
     Add-Result "Docker" "OK" "server $ver"
 } else {
-    Add-Result "Docker" "FAIL" "docker is not answering inside WSL after $TimeoutSeconds s"
+    $diag = (Invoke-Wsl "docker info 2>&1 | tail -n 3").Output -replace "\s+", " "
+    Add-Result "Docker" "FAIL" "docker is not answering inside WSL after $TimeoutSeconds s: $diag"
     Show-Summary; Stop-Transcript | Out-Null; exit 1
 }
 
