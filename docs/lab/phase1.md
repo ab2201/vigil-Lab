@@ -10,6 +10,8 @@ Placeholders: `VIGIL-HOST` is the machine running Vigil, `MAC` the MacBook runni
 - [ ] Pin a Vigil release: `git fetch upstream --tags && git checkout -b lab/v<version> v<version>` (add `upstream` with `git remote add upstream https://github.com/Vigil-SOC/vigil`). `main` is a development branch.
 - [ ] Decide where Vigil runs on the Dell: WSL2 (untested upstream) or an Ubuntu VM. An Ubuntu VM avoids the WSL2 networking issues with Ollama listed in the main README.
 
+After a reboot, `lab/windows/Start-Lab.ps1` starts WSL, Docker, Wazuh and Vigil on the Dell and checks Ollama; see [lab/windows/README.md](../../lab/windows/README.md).
+
 ## 1. Lock down Ollama, then connect it
 
 Ollama has no authentication. The simplest safe setup keeps it listening only on the Mac's loopback and reaches it through an SSH tunnel, so it is never on your network at all:
