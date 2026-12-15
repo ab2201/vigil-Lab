@@ -322,3 +322,11 @@ tests/live/ci/.env.*
 # Case evidence uploaded at runtime (core/cases/case_evidence_service.py stores
 # it under vigil_path("evidence")): customer files, never committed.
 /evidence/
+
+# Vigil Lab eval harness: local provider settings (may name hosts) and run output
+lab/eval/providers.json
+lab/eval/policy.json
+# Real alerts name your hosts and users: keep labeled golden sets out of this public repo
+lab/eval/golden/*
+!lab/eval/golden/starter.jsonl
+!lab/eval/golden/README.md

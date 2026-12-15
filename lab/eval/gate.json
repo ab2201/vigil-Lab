@@ -1,0 +1,9 @@
+{
+  "_comment": "Phase 1 gate. Old lab baseline: qwen2.5:7b, prompt v4, 88% MITRE, 62% severity, ~8.6 s per alert. Recall and schema floors are new.",
+  "mitre_min": 0.88,
+  "severity_exact_over": 0.62,
+  "latency_p50_max_s": 8.6,
+  "recall_min": 0.90,
+  "schema_valid_min": 0.95,
+  "regression": {"recall_drop_max": 0.02, "calibrated_ece_rise_max": 0.05}
+}
