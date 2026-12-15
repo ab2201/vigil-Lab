@@ -1,0 +1,80 @@
+name: Lab eval harness
+
+# Unit tests run on every change to lab/. The live eval needs a model on your own
+# network, so it runs only when started by hand from the Actions tab, on a self-hosted
+# runner labelled vigil-lab. Pull requests can never start it.
+
+on:
+  pull_request:
+    paths: ['lab/**', '.github/workflows/lab-eval.yml']
+  push:
+    branches: [main]
+    paths: ['lab/**', '.github/workflows/lab-eval.yml']
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Provider name from lab/eval/providers.json on the runner
+        default: ollama-mac
+      model:
+        description: Model id, for example qwen2.5:7b
+        required: true
+      golden:
+        description: Golden set path under lab/eval
+        default: golden/starter.jsonl
+      baseline:
+        description: Optional path on the runner to a previous run's metrics.json
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Harness unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - name: Install pytest
+        run: python -m pip install pytest==9.*
+      - name: Run tests
+        working-directory: lab/eval
+        run: python -m pytest
+
+  live-eval:
+    name: Live eval and gate
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'ab2201/vigil-lab'
+    needs: unit
+    runs-on: [self-hosted, vigil-lab]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the golden set
+        working-directory: lab/eval
+        env:
+          PROVIDER: ${{ inputs.provider }}
+          MODEL: ${{ inputs.model }}
+          GOLDEN: ${{ inputs.golden }}
+        run: |
+          python3 -m vigil_eval run --golden "$GOLDEN" --provider "$PROVIDER" \
+            --providers providers.json --model "$MODEL" --out runs --report | tee run-dir.txt
+      - name: Gate
+        working-directory: lab/eval
+        env:
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          RUN_DIR=$(head -n1 run-dir.txt)
+          if [ -n "$BASELINE" ]; then
+            python3 -m vigil_eval gate "$RUN_DIR" --gate gate.json --baseline "$BASELINE"
+          else
+            python3 -m vigil_eval gate "$RUN_DIR" --gate gate.json
+          fi
+      - name: Keep the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-run
+          path: lab/eval/runs/
+          retention-days: 30

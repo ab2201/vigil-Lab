@@ -1,0 +1,5 @@
+{
+  "_comment": "Trust tier policy. auto_close maps an alert type to the minimum calibrated score that may auto-close a benign verdict. It starts empty: turn a type on only after `report` suggests a threshold for it from enough labeled alerts.",
+  "auto_close": {},
+  "escalate_severities": ["high", "critical"]
+}
