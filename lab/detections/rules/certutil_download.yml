@@ -1,0 +1,35 @@
+title: Certutil used to download a file
+id: d40c61d5-33ca-4aed-90f9-ea153c7fbdbf
+status: experimental
+description: >
+  certutil.exe is a signed Windows tool for certificates. With -urlcache or -verifyctl
+  and a URL it downloads files, a common way to pull a payload past application
+  allow-lists (living off the land).
+references:
+  - https://attack.mitre.org/techniques/T1105/
+author: vigil-lab
+date: 2026-12-15
+tags:
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_image:
+    - Image|endswith: '\certutil.exe'
+    - OriginalFileName: 'CertUtil.exe'
+  selection_download:
+    CommandLine|contains:
+      - 'urlcache'
+      - 'verifyctl'
+  selection_url:
+    CommandLine|contains:
+      - 'http://'
+      - 'https://'
+      - 'ftp://'
+  condition: all of selection_*
+falsepositives:
+  - Rare. Some admin scripts fetch certificate revocation lists this way.
+level: high
+wazuh_rule_id: 100110

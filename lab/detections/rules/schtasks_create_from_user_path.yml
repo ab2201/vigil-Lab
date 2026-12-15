@@ -1,0 +1,38 @@
+title: Scheduled task created to run from a user-writable folder
+id: 20d26f49-b19f-4b06-9e3c-65e874adcf11
+status: experimental
+description: >
+  schtasks /create with a task action in AppData, Temp, Public or ProgramData is a common
+  way to persist malware. Installers usually register tasks that run from Program Files.
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+author: vigil-lab
+date: 2026-12-15
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_image:
+    - Image|endswith: '\schtasks.exe'
+    - OriginalFileName: 'schtasks.exe'
+  selection_create:
+    CommandLine|contains: ' /create '
+  selection_path:
+    CommandLine|contains:
+      - '\AppData\'
+      - '\Temp\'
+      - '\Users\Public\'
+      - '\ProgramData\'
+      - '%TEMP%'
+      - '%APPDATA%'
+  filter_query:
+    CommandLine|contains: ' /query'
+  condition: all of selection_* and not filter_query
+falsepositives:
+  - Per-user updaters (browsers, chat clients) that install under AppData and register their own tasks.
+level: medium
+wazuh_rule_id: 100120
