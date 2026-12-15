@@ -292,6 +292,30 @@ if ($SkipWazuh) {
         } catch {
             Add-Result "Wazuh indexer" "FAIL" $_.Exception.Message
         }
+        # Manager: after an unclean stop (WSL shutting the distro down) it can come back
+        # with stale PID files, so its daemons, the API among them, never start and the
+        # dashboard answers 503. Give it 90 s to start them itself, then start them.
+        $mgr = (Invoke-Wsl "cd $WazuhDir && docker compose ps -q wazuh.manager").Output.Trim()
+        if ($mgr) {
+            $statusCmd = "docker exec $mgr /var/ossec/bin/wazuh-control status 2>&1 | grep -c 'not running'"
+            $deadline = (Get-Date).AddSeconds(90)
+            $down = 99
+            while ((Get-Date) -lt $deadline) {
+                $down = [int]("0" + ((Invoke-Wsl $statusCmd).Output.Trim() -replace '\D', ''))
+                if ($down -eq 0) { break }
+                Start-Sleep -Seconds 10
+            }
+            if ($down -gt 0) {
+                Write-Host "    $down manager daemon(s) not running; running wazuh-control start"
+                Invoke-Wsl "docker exec $mgr /var/ossec/bin/wazuh-control start" | Out-Null
+                $down = [int]("0" + ((Invoke-Wsl $statusCmd).Output.Trim() -replace '\D', ''))
+            }
+            if ($down -eq 0) {
+                Add-Result "Wazuh manager" "OK" "all daemons running"
+            } else {
+                Add-Result "Wazuh manager" "FAIL" "$down daemon(s) still not running; see: docker exec $mgr /var/ossec/bin/wazuh-control status"
+            }
+        }
         foreach ($check in @(
                 @{ Name = "Wazuh manager API"; Url = "https://localhost:55000"; Codes = @(200, 401) },
                 @{ Name = "Wazuh dashboard"; Url = "https://localhost"; Codes = @(200, 302, 401) })) {
