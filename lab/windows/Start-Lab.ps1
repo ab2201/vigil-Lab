@@ -36,6 +36,11 @@ param(
     # Where Vigil's gateway reaches Ollama, as seen from WSL. Empty = skip the check.
     [string]$OllamaUrl = "",
     [switch]$SkipWazuh,
+    # Leave the retired stack (Shuffle, DFIR-IRIS, Tenzir) alone. By default it is stopped
+    # and its autostart turned off, because it competes with Wazuh for WSL memory.
+    [switch]$KeepRetired,
+    [string]$ShuffleDir = "~/Shuffle",
+    [string]$IrisDir = "~/iris-web",
     [switch]$SkipVigil,
     [switch]$Stop,
     # Register this script to run at Windows logon (current user), then exit.
@@ -217,7 +222,30 @@ if (Test-Docker) {
     Show-Summary; Stop-Transcript | Out-Null; exit 1
 }
 
+# --- retired stack ------------------------------------------------------------------
+# Shuffle (compose + swarm services its orborus spawns), DFIR-IRIS and Tenzir are replaced
+# by Vigil. Their containers restart on their own when Docker starts, so stop them and turn
+# their restart policy off. Nothing is deleted: `docker compose up -d` in their folders
+# brings them back.
+function Stop-Retired {
+    Write-Step "Retired stack (Shuffle, IRIS, Tenzir)"
+    $cmd = @(
+        "for d in $ShuffleDir $IrisDir; do [ -f `$d/docker-compose.yml ] || [ -f `$d/compose.yaml ] || continue;",
+        "  ids=`$(cd `$d && docker compose ps -aq); [ -n `"`$ids`" ] && docker update --restart=no `$ids >/dev/null;",
+        "  (cd `$d && docker compose stop >/dev/null 2>&1) && echo stopped:`$d; done;",
+        "if docker info --format '{{.Swarm.LocalNodeState}}' 2>/dev/null | grep -q active; then",
+        "  svc=`$(docker service ls -q); [ -n `"`$svc`" ] && docker service rm `$svc >/dev/null && echo removed-swarm-services; fi;",
+        "if docker ps -aq -f name=^tenzir-node`$ | grep -q .; then docker update --restart=no tenzir-node >/dev/null; docker stop tenzir-node >/dev/null && echo stopped:tenzir; fi"
+    ) -join " "
+    $r = Invoke-Wsl $cmd
+    $done = ($r.Output.Split("`n") | Where-Object { $_ -match "^(stopped|removed)" }) -join ", "
+    if (-not $done) { $done = "nothing running" }
+    Add-Result "Retired stack" "OK" "$done; autostart off"
+}
+
 # --- wazuh -------------------------------------------------------------------------
+if ($KeepRetired) { Add-Result "Retired stack" "SKIP" "-KeepRetired" } else { Stop-Retired }
+
 if ($SkipWazuh) {
     Add-Result "Wazuh" "SKIP" "-SkipWazuh"
 } else {
@@ -226,8 +254,33 @@ if ($SkipWazuh) {
     if ($r.ExitCode -ne 0) {
         Add-Result "Wazuh" "FAIL" "docker compose up failed: $($r.Output.Split("`n")[-1])"
     } else {
+        # Indexer: a 401 only proves the port is open. With credentials, wait for the
+        # cluster to report green or yellow, which is when the dashboard can use it.
+        try {
+            Wait-Http "https://localhost:9200" @(200, 401) $TimeoutSeconds | Out-Null
+            $user = $env:LAB_INDEXER_USER
+            $pass = $env:LAB_INDEXER_PASSWORD
+            if ($user -and $pass) {
+                $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+                $status = ""
+                while ((Get-Date) -lt $deadline) {
+                    $h = Invoke-Wsl "curl -sk -m 5 -u '${user}:${pass}' 'https://localhost:9200/_cluster/health'"
+                    if ($h.Output -match '"status"\s*:\s*"(\w+)"') { $status = $Matches[1] }
+                    if ($status -in @("green", "yellow")) { break }
+                    Start-Sleep -Seconds 5
+                }
+                if ($status -in @("green", "yellow")) {
+                    Add-Result "Wazuh indexer" "OK" "cluster health $status"
+                } else {
+                    Add-Result "Wazuh indexer" "FAIL" "cluster health '$status' after $TimeoutSeconds s"
+                }
+            } else {
+                Add-Result "Wazuh indexer" "WARN" "port open; set LAB_INDEXER_USER and LAB_INDEXER_PASSWORD to check cluster health"
+            }
+        } catch {
+            Add-Result "Wazuh indexer" "FAIL" $_.Exception.Message
+        }
         foreach ($check in @(
-                @{ Name = "Wazuh indexer"; Url = "https://localhost:9200"; Codes = @(200, 401) },
                 @{ Name = "Wazuh manager API"; Url = "https://localhost:55000"; Codes = @(200, 401) },
                 @{ Name = "Wazuh dashboard"; Url = "https://localhost"; Codes = @(200, 302, 401) })) {
             try {
@@ -236,6 +289,14 @@ if ($SkipWazuh) {
             } catch {
                 Add-Result $check.Name "FAIL" $_.Exception.Message
             }
+        }
+        # A container that keeps restarting answers now and then; settle, then look again.
+        Start-Sleep -Seconds 20
+        $bad = (Invoke-Wsl "cd $WazuhDir && docker compose ps -a --format '{{.Name}} {{.State}}' | grep -v ' running`$'").Output.Trim()
+        if ($bad) {
+            Add-Result "Wazuh containers" "FAIL" "not steadily running: $($bad -replace "`n", '; ')"
+        } else {
+            Add-Result "Wazuh containers" "OK" "all running after 20 s"
         }
     }
 }
@@ -283,6 +344,11 @@ if ($SkipVigil) {
 }
 
 # --- summary -----------------------------------------------------------------------
+$mem = (Invoke-Wsl "free -m | awk '/^Mem:/ {print `$2, `$7}'").Output.Trim().Split(" ")
+if ($mem.Count -eq 2) {
+    $state = if ([int]$mem[1] -lt 2048) { "WARN" } else { "OK" }
+    Add-Result "WSL memory" $state "$($mem[1]) MB available of $($mem[0]) MB"
+}
 Show-Summary
 $failed = @($script:Results | Where-Object { $_.State -eq "FAIL" }).Count
 if ($failed) {

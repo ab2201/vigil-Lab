@@ -4,11 +4,12 @@
 
 1. Starts the WSL distro and keeps it running in the background (WSL stops idle distros).
 2. Makes sure Docker answers inside WSL. The lab uses Docker Engine installed in the distro, not Docker Desktop, so it starts that engine; Docker Desktop is tried only when the distro has no `dockerd`.
-3. Wazuh: `docker compose up -d` in `~/wazuh-docker/single-node`, then waits for the indexer (9200), manager API (55000) and dashboard (443).
-4. Ollama: checks `<OllamaUrl>/api/version` if you pass `-OllamaUrl`.
-5. Vigil: `./start.sh -d` in `~/vigil-lab` (API, console and SOC daemon), then waits for ports 6987 and 6988.
+3. Stops the retired stack (Shuffle and its swarm services, DFIR-IRIS, Tenzir) and turns off their autostart, because they compete with Wazuh for WSL memory. Nothing is deleted; `docker compose up -d` in their folders brings them back. `-KeepRetired` leaves them alone.
+4. Wazuh: `docker compose up -d` in `~/wazuh-docker/single-node`, then checks the indexer's cluster health (green or yellow), the manager API (55000) and dashboard (443), and that no Wazuh container is restarting 20 s later. Cluster health needs an indexer login in `LAB_INDEXER_USER` and `LAB_INDEXER_PASSWORD`; without them the indexer only gets a port check and a WARN.
+5. Ollama: checks `<OllamaUrl>/api/version` if you pass `-OllamaUrl`.
+6. Vigil: `./start.sh -d` in `~/vigil-lab` (API, console and SOC daemon), then waits for ports 6987 and 6988.
 
-A transcript of every run goes to `%LOCALAPPDATA%\VigilLab\logs`.
+The table ends with the memory WSL has left. A transcript of every run goes to `%LOCALAPPDATA%\VigilLab\logs`.
 
 ## Get it onto the PC
 
@@ -35,4 +36,4 @@ or double-click `Start-Lab.cmd`.
 | `-Stop` | Stop Vigil (`shutdown_all.sh -d`) and Wazuh (`docker compose down`). Data is kept |
 | `-RegisterAtLogon` | Run it automatically 1 minute after you sign in |
 
-Vigil is skipped with a note if `~/vigil-lab/start.sh` does not exist yet. The old pipeline (Shuffle, DFIR-IRIS, triage service) is retired and not started.
+Vigil is skipped with a note if `~/vigil-lab/start.sh` does not exist yet.
