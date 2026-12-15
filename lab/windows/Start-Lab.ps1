@@ -173,7 +173,7 @@ if ($Stop) {
         Add-Result "Wazuh" $(if ($r.ExitCode -eq 0) { "OK" } else { "FAIL" }) "docker compose down (exit $($r.ExitCode))"
     }
     Get-CimInstance Win32_Process -Filter "Name = 'wsl.exe'" |
-        Where-Object { $_.CommandLine -match "vigil-lab-keepalive" } |
+        Where-Object { $_.CommandLine -match "vigil-lab-keepalive" } |  # every distro's
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Add-Result "Keep-alive" "OK" "stopped"
     Show-Summary
@@ -181,12 +181,24 @@ if ($Stop) {
     exit 0
 }
 
-# Keep the distro running after this script exits; WSL stops a distro with no clients.
+# Keep the distro running after this script exits. WSL stops a distro a few seconds after
+# its last client exits, which kills dockerd and every container with it (they come back
+# "Up 30 seconds" on the next wsl command). A hidden `sleep infinity` per distro prevents
+# that; its marker names the distro so a keep-alive for another distro does not count.
+$marker = "vigil-lab-keepalive-$($Distro -replace '[^A-Za-z0-9._-]', '_')"
 $alive = Get-CimInstance Win32_Process -Filter "Name = 'wsl.exe'" |
-    Where-Object { $_.CommandLine -match "vigil-lab-keepalive" }
+    Where-Object { $_.CommandLine -match [regex]::Escape($marker) }
 if (-not $alive) {
-    $keepArgs = (Get-WslArgs) + @("--", "bash", "-c", "exec -a vigil-lab-keepalive sleep infinity")
+    # One quoted string: Windows PowerShell 5.1 joins an argument array without quoting.
+    $keepArgs = $(if ($Distro) { "-d `"$Distro`" " } else { "" }) + "-- bash -c `"exec -a $marker sleep infinity`""
     Start-Process -FilePath "wsl.exe" -ArgumentList $keepArgs -WindowStyle Hidden | Out-Null
+    Start-Sleep -Seconds 2
+}
+$running = (& wsl.exe -l --running -q) -replace "`0", "" | ForEach-Object { $_.Trim() }
+if ($Distro -and ($running -notcontains $Distro)) {
+    Add-Result "Keep-alive" "WARN" "$Distro is not listed as running; containers may stop when this window closes"
+} else {
+    Add-Result "Keep-alive" "OK" "hidden process keeps $(if ($Distro) { $Distro } else { 'the distro' }) running"
 }
 
 # --- docker ------------------------------------------------------------------------
