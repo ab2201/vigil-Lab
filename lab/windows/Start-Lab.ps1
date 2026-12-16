@@ -346,7 +346,7 @@ if (-not $OllamaUrl) {
     if ($r.Output -match '"version"\s*:\s*"([^"]+)"') {
         Add-Result "Ollama" "OK" "$OllamaUrl version $($Matches[1])"
     } else {
-        Add-Result "Ollama" "FAIL" "$OllamaUrl did not answer; on the Mac check Ollama is running and the tunnel is up"
+        Add-Result "Ollama" "FAIL" "$OllamaUrl did not answer; on MODEL-HOST check Ollama is running and the tunnel is up"
     }
 }
 
