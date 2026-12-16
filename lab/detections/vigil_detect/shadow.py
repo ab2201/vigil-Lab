@@ -210,7 +210,7 @@ def cmd_promote(args: argparse.Namespace) -> int:
                 "",
                 "## Shadow results",
                 "```json",
-                evidence or "(not measured here: run shadow-report on the Dell and paste it)",
+                evidence or "(not measured here: run shadow-report on the lab host and paste it)",
                 "```",
                 "",
                 "- [ ] Every shadow hit is explained (a test you ran, or a real incident).",

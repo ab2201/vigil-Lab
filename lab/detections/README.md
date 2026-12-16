@@ -8,7 +8,7 @@ first, then **live**. An AI agent can draft new rules, but only ever as a pull r
 reason for a rule ──► agent drafts on a branch ──► PR ──► CI tests ──► you review and merge
 (technique, report,    (Sigma + Wazuh XML +           (lint, convert,      │
  missed alert)          test events)                   Sigma replay,        ▼
-                                                       Wazuh logtest)   Dell pulls main ──► Wazuh, shadow (level 3)
+                                                       Wazuh logtest)   host pulls main ──► Wazuh, shadow (level 3)
                                                                                               │  a quiet week
                                                                         promote PR ◄──────────┘
                                                                             │ merge
@@ -28,7 +28,7 @@ Setting it up on your machines is in [docs/lab/phase4.md](../../docs/lab/phase4.
 | Shared known-good corpus | `tests/_benign/<product>_<category>.jsonl`: everyday events every rule of that log source is also run against. Grow it with real, boring events from your lab. |
 | Shadow mode | The rule runs on the live manager at Wazuh level 3. Wazuh stores the hit, but Vigil only reads level 7 and up, so it pages nobody. You count hits for a week. |
 | Promote | A small PR that changes the rule's Sigma `status` from `experimental` to `stable`, which raises its Wazuh level. |
-| Pull-based deploy (CD) | A timer on the Dell fetches `main` and deploys it. GitHub never connects into your network. |
+| Pull-based deploy (CD) | A timer on the lab host fetches `main` and deploys it. GitHub never connects into your network. |
 | Disjunctive normal form | How the converter handles "or": Wazuh ANDs every condition inside one rule, so `a or b` becomes two sibling rules with consecutive ids. |
 
 ## Folder layout
@@ -42,7 +42,7 @@ lab/detections/
   tests/_benign/*.jsonl               shared known-good corpus per log source
   logsources.yml                      Sigma log source -> Wazuh parent rule and field names
   vigil_detect/                       the tooling (python -m vigil_detect ...)
-  deploy/                             the Dell's deploy script, systemd timer, env file examples
+  deploy/                             the lab host's deploy script, systemd timer, env file examples
   pytests/                            unit tests of the tooling
 ```
 
@@ -120,7 +120,7 @@ The agent's safety rails:
 ### Promote, demote, roll back
 
 ```bash
-python -m vigil_detect shadow-report            # on the Dell: hits per shadow rule and a verdict
+python -m vigil_detect shadow-report            # on the lab host: hits per shadow rule and a verdict
 python -m vigil_detect promote <name>           # opens the shadow -> live PR, with the numbers
 ```
 

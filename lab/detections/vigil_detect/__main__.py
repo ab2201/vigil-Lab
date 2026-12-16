@@ -5,7 +5,7 @@ check [--logtest]       lint, convert-check and replay every rule; --logtest add
 sandbox up|down         start or remove the throwaway Wazuh test manager (Docker)
 draft ...               the AI detection agent: draft a rule and open a pull request
 bundle                  print the single rule file that deploy uploads
-deploy ...              upload the rules to your Wazuh manager (run on the Dell)
+deploy ...              upload the rules to your Wazuh manager (run on the lab host)
 shadow-report ...       hits per shadow rule from the Wazuh indexer, and promotion advice
 promote NAME ...        open a pull request that moves a shadow rule to live
 """

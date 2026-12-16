@@ -64,7 +64,7 @@ def test_untrusted_input_is_fenced(tmp_path):
 def test_missed_alert_becomes_sanitised_real_event(tmp_path):
     alert = {
         "_source": {
-            "agent": {"name": "dell-host"},
+            "agent": {"name": "lab-host-01"},
             "data": {
                 "win": {
                     "system": {"computer": "DESKTOP-AB12.home.lan", "eventID": "1"},
@@ -82,7 +82,7 @@ def test_missed_alert_becomes_sanitised_real_event(tmp_path):
     message, source, real = agent.build_request(args)
     text = json.dumps(real)
     assert "realname" not in text and "DESKTOP-AB12" not in text and "10.1.2.3" not in text
-    assert "dell-host" not in message
+    assert "lab-host-01" not in message
 
 
 def test_sanitize_keeps_builtin_accounts_and_documentation_addresses():

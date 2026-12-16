@@ -5,7 +5,7 @@ Used two ways:
 - **Test sandbox** (CI and your laptop): a throwaway ``wazuh/wazuh-manager`` container.
   Rule files are uploaded and every test event is replayed through ``/logtest``, so the
   real Wazuh engine says which rule each event ends on. Nothing touches your manager.
-- **Deploy** (your Dell only): uploads the generated rule file to your manager, asks the
+- **Deploy** (your lab host only): uploads the generated rule file to your manager, asks the
   manager to validate its configuration, and restarts it. Runs with a dedicated API user.
 
 Vigil's own Wazuh client (``core.integrations.wazuh.client``) is read-only by design and

@@ -9,8 +9,8 @@ name: Lab detections
 # Either failing blocks the merge once "Lab detections" checks are required on main.
 #
 # Everything runs on GitHub's own runners: this repository is public, so no job here
-# runs on a machine in your home network, and none has a secret. Deploying is pulled
-# by the Dell (lab/detections/deploy-from-main.sh), never pushed from here.
+# runs on a machine in your own network, and none has a secret. Deploying is pulled
+# by the lab host (lab/detections/deploy-from-main.sh), never pushed from here.
 
 on:
   pull_request:

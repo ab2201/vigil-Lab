@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pull-based continuous delivery for vigil-lab detections. Runs on the Dell, inside WSL
+# Pull-based continuous delivery for vigil-lab detections. Runs on the lab host, inside WSL
 # (Ubuntu-24.04), from a systemd timer (vigil-detect-deploy.timer) every 15 minutes.
 #
 # It keeps a separate, clean clone of the repository (not the one you edit in), moves it

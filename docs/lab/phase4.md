@@ -13,7 +13,7 @@ What has been tested, and what has not:
   agent's branch push to a scratch remote, promotion, and `deploy` against a Wazuh 4.14.6
   manager container using the least-privilege API user below (upload, validate, restart,
   rules loaded, idempotent second run, refused bad file).
-- **Not yet run on your Dell**, and not yet with a real model or a real GitHub token.
+- **Not yet run on a live lab host**, and not yet with a real model or a real GitHub token.
   The steps below are that first run.
 
 Placeholders: `MANAGER` is the Wazuh manager container in WSL (wazuh-docker's single-node
@@ -77,7 +77,7 @@ curl "${A[@]}" -X POST "$H/security/users/USER_ID/roles?role_ids=ROLE_ID"
 ```
 
 (`-k` skips the certificate check. The Wazuh API's certificate is self-signed by default,
-and these calls never leave the Dell, so that is acceptable here; the deploy tool allows
+and these calls never leave the lab host, so that is acceptable here; the deploy tool allows
 it only for localhost, with `--insecure-localhost`. If you give the API a certificate
 from your own CA, set `WAZUH_CA_FILE` and drop the flag.) The same policies are in
 `lab/detections/deploy/deployer-role.json`.
@@ -190,6 +190,6 @@ removes or reverts the rule.
 - [ ] The agent opened at least one PR from a real model that passed CI and you merged.
 - [ ] One rule went through a shadow week and a promote PR to live.
 
-Metrics to keep for the portfolio: rules shipped, shadow false-positive rate per rule
+Metrics to track: rules shipped, shadow false-positive rate per rule
 (hits a day in shadow), ATT&CK techniques covered, and how often the agent's first draft
 passed CI per model.

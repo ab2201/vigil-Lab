@@ -1,6 +1,6 @@
 """Deploy the merged rules to your Wazuh manager: continuous delivery, pull-based.
 
-Nothing on GitHub can reach your home network. Instead, a timer on the Dell (WSL) runs
+Nothing on GitHub can reach your own network. Instead, a timer on the lab host (WSL) runs
 ``deploy-from-main.sh`` every 15 minutes: it fast-forwards a clean checkout to
 ``origin/main`` and runs ``python -m vigil_detect deploy``, which:
 
@@ -182,7 +182,7 @@ def cmd_deploy(args: argparse.Namespace) -> int:
 
 
 def add_parser(sub) -> None:
-    p = sub.add_parser("deploy", help="upload the rules to your Wazuh manager (Dell only)")
+    p = sub.add_parser("deploy", help="upload the rules to your Wazuh manager (lab host only)")
     p.add_argument(
         "--env-file",
         default="~/.config/vigil-detect/deploy.env",
