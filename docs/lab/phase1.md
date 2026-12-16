@@ -12,20 +12,20 @@ Placeholders: `VIGIL-HOST` is the machine running Vigil, `MODEL-HOST` the machin
 
 ## 1. Lock down Ollama, then connect it
 
-Ollama has no authentication. The simplest safe setup keeps it listening only on the Mac's loopback and reaches it through an SSH tunnel, so it is never on your network at all:
+Ollama has no authentication. The simplest safe setup keeps it listening only on MODEL-HOST's loopback and reaches it through an SSH tunnel, so it is never on your network at all:
 
 ```bash
-# On the Mac: Ollama's default is 127.0.0.1:11434. Check it is not set to 0.0.0.0:
+# On MODEL-HOST: Ollama's default is 127.0.0.1:11434. Check it is not set to 0.0.0.0:
 launchctl getenv OLLAMA_HOST        # empty, or 127.0.0.1:11434
 # Turn on Remote Login (System Settings > General > Sharing) for your user, keys only.
 
 # On VIGIL-HOST: forward port 11434 on the Docker bridge address (often 172.17.0.1,
-# check with `ip addr show docker0`) to the Mac's loopback, so containers can reach it
+# check with `ip addr show docker0`) to MODEL-HOST's loopback, so containers can reach it
 # but the LAN cannot.
 ssh -N -L 172.17.0.1:11434:127.0.0.1:11434 you@MODEL-HOST
 ```
 
-Make the tunnel permanent with `autossh` or a systemd unit. If you would rather expose Ollama on the LAN, bind it to the Mac's address and allow only VIGIL-HOST in the macOS packet filter (`pf`); a Wazuh detection on unexpected callers then watches it (see "Watching the AI itself" in the plan).
+Make the tunnel permanent with `autossh` or a systemd unit. If you would rather expose Ollama on the LAN, bind it to MODEL-HOST's address and allow only VIGIL-HOST in the macOS packet filter (`pf`); a Wazuh detection on unexpected callers then watches it (see "Watching the AI itself" in the plan).
 
 In Vigil: **Settings → AI models → Providers & Keys**, add Ollama with the URL the Bifrost container can reach: `http://host.docker.internal:11434` when that name maps to the bridge address above, otherwise `http://172.17.0.1:11434`. Pick `qwen2.5:7b` as the triage model to compare with the old lab.
 
