@@ -2,13 +2,13 @@
 
 Goal: one Wazuh alert becomes an AI-triaged finding, then a case with evidence, then an action that waits for your approval, and the eval harness scores the AI on a golden set. Everything here runs on your own machines; nothing in this file has been run against your live stack yet.
 
-Placeholders: `VIGIL-HOST` is the machine running Vigil, `MAC` the MacBook running Ollama, `INDEXER` the Wazuh indexer. Keep real names out of committed files.
+Placeholders: `VIGIL-HOST` is the machine running Vigil, `MODEL-HOST` the machine running Ollama, `INDEXER` the Wazuh indexer. Keep real names out of committed files.
 
 ## 0. Before you start (Phase 0 carry-overs)
 
 - [ ] Rotate or retire the old IRIS credentials.
 - [ ] Pin a Vigil release: `git fetch upstream --tags && git checkout -b lab/v<version> v<version>` (add `upstream` with `git remote add upstream https://github.com/Vigil-SOC/vigil`). `main` is a development branch.
-- [ ] Decide where Vigil runs on the Dell: WSL2 (untested upstream) or an Ubuntu VM. An Ubuntu VM avoids the WSL2 networking issues with Ollama listed in the main README.
+- [ ] Decide where Vigil runs on VIGIL-HOST: WSL2 (untested upstream) or an Ubuntu VM. An Ubuntu VM avoids the WSL2 networking issues with Ollama listed in the main README.
 
 ## 1. Lock down Ollama, then connect it
 
@@ -22,7 +22,7 @@ launchctl getenv OLLAMA_HOST        # empty, or 127.0.0.1:11434
 # On VIGIL-HOST: forward port 11434 on the Docker bridge address (often 172.17.0.1,
 # check with `ip addr show docker0`) to the Mac's loopback, so containers can reach it
 # but the LAN cannot.
-ssh -N -L 172.17.0.1:11434:127.0.0.1:11434 you@MAC
+ssh -N -L 172.17.0.1:11434:127.0.0.1:11434 you@MODEL-HOST
 ```
 
 Make the tunnel permanent with `autossh` or a systemd unit. If you would rather expose Ollama on the LAN, bind it to the Mac's address and allow only VIGIL-HOST in the macOS packet filter (`pf`); a Wazuh detection on unexpected callers then watches it (see "Watching the AI itself" in the plan).
