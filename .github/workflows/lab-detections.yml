@@ -13,12 +13,10 @@ name: Lab detections
 # by the lab host (lab/detections/deploy-from-main.sh), never pushed from here.
 
 on:
+  # Every pull request, with no path filter: these checks are required on main, and a
+  # required check that never runs (because a PR touched other files) would block that
+  # PR forever. Both jobs take a few minutes.
   pull_request:
-    paths:
-      - 'lab/detections/**'
-      - 'lab/eval/vigil_eval/**'
-      - 'core/detections/**'
-      - '.github/workflows/lab-detections.yml'
   push:
     branches: [main]
     paths:

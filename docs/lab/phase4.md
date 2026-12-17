@@ -40,6 +40,8 @@ This is what makes "the agent never pushes to main" true even if a tool misbehav
       replay** (they appear in the list after the workflow has run once). Tick "Require
       branches to be up to date before merging": two open PRs could pick the same Wazuh
       rule id, and this makes the second one re-run CI after the first merges.
+      (The detection workflow runs on every PR, whatever it touches, so these required
+      checks never leave an unrelated PR waiting.)
 
 **Settings › Actions › General**: "Require approval for all external contributors" for
 fork pull requests. The repo is public; every CI job runs on GitHub's own runners with no
