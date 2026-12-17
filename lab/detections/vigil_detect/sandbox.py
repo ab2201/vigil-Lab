@@ -27,7 +27,9 @@ from .wazuh_api import WazuhAPI
 
 IMAGE = "wazuh/wazuh-manager:4.14.6"
 CONTAINER = "vigil-detect-sandbox"
-PORT = 55000
+# Not 55000: on the Dell the live Wazuh manager already listens there, and the sandbox
+# must never be confused with it.
+PORT = 55900
 SANDBOX_USER = "wazuh"
 # The image's documented default API login. The sandbox is throwaway and listens on
 # 127.0.0.1 only; this is not a secret and never your manager's password.

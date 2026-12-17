@@ -193,9 +193,21 @@ def _events(values: List[Any], label: str) -> List[Dict[str, Any]]:
     return out
 
 
+def _json_text(text: str) -> str:
+    """The JSON object in a reply. Providers whose OpenAI-compatible layer ignores the
+    schema (Anthropic's, for one) may wrap it in a ```json fence or a sentence."""
+    text = text.strip()
+    fenced = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
+    if fenced:
+        return fenced.group(1)
+    if not text.startswith("{") and "{" in text and "}" in text:
+        return text[text.index("{") : text.rindex("}") + 1]
+    return text
+
+
 def parse_answer(text: str, forced_name: Optional[str]) -> Dict[str, Any]:
     try:
-        answer = json.loads(text)
+        answer = json.loads(_json_text(text))
     except json.JSONDecodeError as exc:
         raise BadAnswer(f"the reply is not JSON: {exc.msg}") from None
     if not isinstance(answer, dict):

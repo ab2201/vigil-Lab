@@ -94,3 +94,9 @@ def test_technique_must_look_like_attack_id():
     args = type("A", (), {"technique": "T10", "report": None, "alert": None, "name": None})()
     with pytest.raises(SystemExit):
         agent.build_request(args)
+
+
+def test_fenced_or_prefixed_json_is_accepted():
+    body = good_answer()
+    for wrapped in (f"```json\n{body}\n```", f"Here is the rule:\n{body}\nDone."):
+        assert agent.parse_answer(wrapped, None)["name"] == "certutil_download_copy"
