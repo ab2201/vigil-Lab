@@ -1,0 +1,13 @@
+{
+  "_comment": "The two RBAC policies for the vigil-deployer Wazuh API user, as tested on Wazuh 4.14.6. docs/lab/phase4.md shows the API calls that create them. Wazuh checks rule-file writes against the *:*:* resource, so it is needed alongside rule:file:*.",
+  "vigil_deploy_rules": {
+    "actions": ["rules:read", "rules:update", "rules:delete"],
+    "resources": ["*:*:*", "rule:file:*"],
+    "effect": "allow"
+  },
+  "vigil_deploy_manager": {
+    "actions": ["manager:read", "manager:restart"],
+    "resources": ["*:*:*"],
+    "effect": "allow"
+  }
+}

@@ -1,0 +1,3 @@
+.agent-check.json
+*.env
+.pytest_cache/

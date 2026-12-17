@@ -1,0 +1,96 @@
+name: Lab detections
+
+# Detection-as-code CI. Every pull request that touches a rule runs:
+#   1. unit tests of the tooling, pySigma's own rule checks (sigma check),
+#      Vigil's Sigma lint, the Sigma -> Wazuh conversion check, and Vigil's Sigma
+#      replay of every known-bad and known-good event;
+#   2. the same events through the real Wazuh engine (wazuh-logtest) in a throwaway
+#      Wazuh 4.14.6 container.
+# Either failing blocks the merge once "Lab detections" checks are required on main.
+#
+# Everything runs on GitHub's own runners: this repository is public, so no job here
+# runs on a machine in your own network, and none has a secret. Deploying is pulled
+# by the lab host (lab/detections/deploy-from-main.sh), never pushed from here.
+
+on:
+  # Every pull request, with no path filter: these checks are required on main, and a
+  # required check that never runs (because a PR touched other files) would block that
+  # PR forever. Both jobs take a few minutes.
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'lab/detections/**'
+      - 'lab/eval/vigil_eval/**'
+      - 'core/detections/**'
+      - '.github/workflows/lab-detections.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-detections-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    name: Lint, convert and Sigma replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - name: Install tools
+        run: python -m pip install 'pyyaml==6.*' 'pytest==9.*' 'sigma-cli==4.*'
+      - name: Unit tests
+        working-directory: lab/detections
+        run: python -m pytest
+      - name: pySigma rule checks
+        working-directory: lab/detections
+        run: sigma check --fail-on-issues rules/
+      - name: Committed Wazuh XML matches the Sigma rules
+        working-directory: lab/detections
+        run: |
+          python -m vigil_detect convert
+          git status --porcelain -- wazuh/
+          if [ -n "$(git status --porcelain -- wazuh/)" ]; then
+            echo "::error::wazuh/ is out of date. Run 'python -m vigil_detect convert' and commit the result."
+            git diff -- wazuh/
+            exit 1
+          fi
+      - name: Vigil lint and Sigma replay
+        working-directory: lab/detections
+        run: python -m vigil_detect check --json offline-results.json
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: detection-checks-offline
+          path: lab/detections/offline-results.json
+          retention-days: 30
+
+  logtest:
+    name: Wazuh logtest replay
+    needs: offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - name: Install tools
+        run: python -m pip install 'pyyaml==6.*'
+      - name: Replay every test event through Wazuh 4.14.6
+        working-directory: lab/detections
+        run: python -m vigil_detect check --logtest --start-sandbox --stop-sandbox --json logtest-results.json
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: detection-checks-logtest
+          path: lab/detections/logtest-results.json
+          retention-days: 30
