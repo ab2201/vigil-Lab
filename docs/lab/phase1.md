@@ -40,6 +40,7 @@ Wazuh alerts come off the Wazuh indexer through Vigil's **Elastic** integration 
    - `index_pattern`: `wazuh-alerts-4.x-*`
    - `kibana_url`: leave empty (empty means "read the index directly")
    - `min_rule_level`: `7` (the default; lower it only to test)
+   - `exclude_rule_groups`: `sca` (the default). Security Configuration Assessment results are hardening findings, not detections, and the "check failed" rule is level 7, so without this they fill triage. Add more groups comma separated; `none` ingests everything.
    - `verify_ssl`: on, with `ca_cert_path` pointing at the Wazuh root CA
 3. **Settings → Integrations → Wazuh**: the server API user described in [wazuh-api-user.md](../wazuh-api-user.md) (read-only, plus logtest). Not the indexer user.
 4. Start with the SOC daemon: `./start.sh -d`. It polls the sources and auto-triages new findings.

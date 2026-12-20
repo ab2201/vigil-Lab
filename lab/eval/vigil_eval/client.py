@@ -80,10 +80,17 @@ def _get(url: str, headers: Dict[str, str], timeout: float) -> Dict[str, Any]:
 class OllamaClient:
     """Ollama's /api/chat: ``format`` takes the JSON schema; ``logprobs`` where the server supports it."""
 
-    def __init__(self, model: str, base_url: str = "http://127.0.0.1:11434", timeout: float = 300):
+    def __init__(
+        self,
+        model: str,
+        base_url: str = "http://127.0.0.1:11434",
+        timeout: float = 300,
+        think: Any = None,
+    ):
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.think = think  # None leaves Ollama's per-model default
         self.headers: Dict[str, str] = {}
         token = os.environ.get("OLLAMA_PROXY_TOKEN")
         if token:  # a reverse proxy in front of Ollama that checks a bearer token
@@ -98,6 +105,8 @@ class OllamaClient:
             "logprobs": True,
             "options": {"temperature": temperature, "seed": seed},
         }
+        if self.think is not None:
+            payload["think"] = self.think
         started = time.perf_counter()
         body = _post(f"{self.base_url}/api/chat", payload, self.headers, self.timeout)
         latency = time.perf_counter() - started
