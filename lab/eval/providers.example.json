@@ -4,6 +4,12 @@
     "kind": "ollama",
     "base_url": "http://MAC-ADDRESS:11434"
   },
+  "ollama-vigil-host": {
+    "kind": "ollama",
+    "base_url": "http://172.17.0.1:11434",
+    "think": false,
+    "timeout": 900
+  },
   "bifrost": {
     "kind": "openai",
     "base_url": "http://localhost:8080/v1",

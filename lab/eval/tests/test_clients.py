@@ -60,6 +60,17 @@ def test_ollama_client(server):
     assert path == "/api/chat" and body["options"] == {"temperature": 0.0, "seed": 42}
     assert "minimum" not in json.dumps(body["format"])
     assert client.model_info()["digest"] == "abc123"
+    assert "think" not in body  # unset leaves the model's default
+
+
+def test_ollama_provider_think_and_timeout(server):
+    from vigil_eval import providers
+
+    entry = {"fast": {"kind": "ollama", "base_url": server, "think": False, "timeout": 900}}
+    client = providers.build("fast", "muse-glimmer", providers.load(None) | entry)
+    assert client.timeout == 900.0
+    client.complete([{"role": "user", "content": "hi"}], {"type": "object"}, 0.0, 1)
+    assert Handler.seen[-1][1]["think"] is False
 
 
 def test_openai_client_respects_provider_switches(server, monkeypatch):

@@ -9,6 +9,12 @@ A provider entry:
 completions endpoint: Bifrost, OpenAI, Anthropic's compatibility layer, Gemini's, xAI's).
 API keys are read from the named environment variable, never from the file.
 The model id is passed separately (``--model``), so one provider serves many models.
+
+Optional on any entry: ``timeout`` (seconds per call, default 300; a large model
+running mostly on CPU needs more). Optional on an ``ollama`` entry: ``think``
+(true, false, or a level such as "low"), sent as Ollama's ``think`` field. Vigil's
+triage sends reasoning off to Ollama, so set ``"think": false`` to score a
+reasoning model the way Vigil will call it; leave it out to use the model's default.
 """
 
 from __future__ import annotations
@@ -40,8 +46,14 @@ def build(name: str, model: str, providers: Dict[str, Dict[str, Any]], timeout: 
         raise ValueError(f"unknown provider {name!r}; known: {', '.join(sorted(providers))}")
     entry = providers[name]
     kind = entry.get("kind")
+    timeout = float(entry.get("timeout", timeout))
     if kind == "ollama":
-        return OllamaClient(model=model, base_url=entry.get("base_url", "http://127.0.0.1:11434"), timeout=timeout)
+        return OllamaClient(
+            model=model,
+            base_url=entry.get("base_url", "http://127.0.0.1:11434"),
+            timeout=timeout,
+            think=entry.get("think"),
+        )
     if kind == "openai":
         if not entry.get("base_url"):
             raise ValueError(f"provider {name!r} needs a base_url")
