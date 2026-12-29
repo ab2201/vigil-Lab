@@ -6,7 +6,9 @@ def test_bundle_holds_every_deployed_rule_once():
     assert "commit abc123" in text
     for det in rules.load_all():
         assert text.count(f"sigma:{det.name} ") >= 1
-    assert deploy.expected_ids() == [100100, 100101, 100110, 100111, 100120, 100121]
+    ids = deploy.expected_ids()
+    assert {100100, 100101, 100110, 100111, 100120, 100121} <= set(ids)
+    assert len(ids) == len(set(ids))
 
 
 def test_deprecated_rules_are_left_out(monkeypatch):

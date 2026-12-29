@@ -1,0 +1,44 @@
+title: Rundll32 used to run a script or a DLL from an unusual place
+id: dac57941-0148-49c6-8ca7-064269d20070
+status: experimental
+description: >
+  rundll32.exe is a signed Windows tool that runs a function from a DLL. Attackers use it
+  to run their own code under a trusted name: inline JavaScript or VBScript, a DLL dropped
+  in a user-writable folder, or a DLL on a network share. Only the DLL's own path is
+  checked, not the file passed to it, so opening a download with "Open with" stays quiet.
+references:
+  - https://attack.mitre.org/techniques/T1218/011/
+author: vigil-lab
+date: 2026-12-28
+tags:
+  - attack.stealth
+  - attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_image:
+    - Image|endswith: '\rundll32.exe'
+    - OriginalFileName: 'RUNDLL32.EXE'
+  # Inline script instead of a DLL.
+  behaviour_script:
+    CommandLine|contains:
+      - 'javascript:'
+      - 'vbscript:'
+      - 'RunHTMLApplication'
+  # Before the first comma (so the DLL itself, not a file passed to it): a user-writable folder.
+  behaviour_user_path:
+    CommandLine|re|i: '^[^,]*\\(?:AppData|ProgramData|Downloads|Users\\Public|Windows\\Temp)\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\'
+  # Before the first comma: a DLL on a share (\\host\...), not a local \\?\ or \\.\ path.
+  behaviour_share:
+    CommandLine|re|i: '^[^,]*\s"?\\\\[^\\?.]'
+  # Windows Installer unpacks .NET custom actions to Temp and runs them this way.
+  filter_msi:
+    ParentImage|endswith: '\msiexec.exe'
+    CommandLine|contains: 'zzzzInvokeManagedCustomActionOutOfProc'
+  condition: selection_image and (behaviour_script or behaviour_share or (behaviour_user_path and not filter_msi))
+falsepositives:
+  - Software installed per user, or drivers that keep a DLL in ProgramData and start it with rundll32. Add an exception for that DLL's path rather than dropping the folder.
+  - Printer or line-of-business software that runs a DLL straight from a file server.
+level: high
+wazuh_rule_id: 100130
