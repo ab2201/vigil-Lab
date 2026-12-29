@@ -1,0 +1,28 @@
+<!-- Generated from rules/certutil_download.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100110" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:http:\/\/|https:\/\/|ftp:\/\/)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:urlcache|verifyctl)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\certutil\.exe$</field>
+    <description>Certutil used to download a file (1 of 2)</description>
+    <info type="text">sigma:certutil_download id:d40c61d5-33ca-4aed-90f9-ea153c7fbdbf stage:shadow</info>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>vigil_shadow,certutil_download,</group>
+  </rule>
+  <rule id="100111" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:http:\/\/|https:\/\/|ftp:\/\/)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:urlcache|verifyctl)</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^CertUtil\.exe$</field>
+    <description>Certutil used to download a file (2 of 2)</description>
+    <info type="text">sigma:certutil_download id:d40c61d5-33ca-4aed-90f9-ea153c7fbdbf stage:shadow</info>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>vigil_shadow,certutil_download,</group>
+  </rule>
+</group>

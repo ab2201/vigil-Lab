@@ -1,0 +1,36 @@
+from vigil_detect import deploy, rules, shadow
+
+
+def test_bundle_holds_every_deployed_rule_once():
+    text = deploy.bundle("abc123")
+    assert "commit abc123" in text
+    for det in rules.load_all():
+        assert text.count(f"sigma:{det.name} ") >= 1
+    assert deploy.expected_ids() == [100100, 100101, 100110, 100111, 100120, 100121]
+
+
+def test_deprecated_rules_are_left_out(monkeypatch):
+    real = rules.load_all
+
+    def with_one_off(names=None):
+        found = real(names)
+        found[0].doc["status"] = "deprecated"
+        return found
+
+    monkeypatch.setattr(rules, "load_all", with_one_off)
+    assert "sigma:certutil_download " not in deploy.bundle()
+
+
+def test_shadow_query_filters_rule_ids_and_window():
+    body = shadow.query(["100100", "100101"], 7)
+    filters = body["query"]["bool"]["filter"]
+    assert {"terms": {"rule.id": ["100100", "100101"]}} in filters
+    assert {"range": {"timestamp": {"gte": "now-7d"}}} in filters
+
+
+def test_shadow_verdicts():
+    assert shadow.verdict(0, 2.0, 7, 5).startswith("wait")
+    assert shadow.verdict(0, 8.0, 7, 5).startswith("ready (quiet")
+    assert shadow.verdict(80, 8.0, 7, 5).startswith("too noisy")
+    assert shadow.verdict(3, 8.0, 7, 5).startswith("ready if every hit")
+    assert shadow.verdict(0, None, 7, 5) == "not on main yet"

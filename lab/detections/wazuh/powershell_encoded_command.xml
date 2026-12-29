@@ -1,0 +1,28 @@
+<!-- Generated from rules/powershell_encoded_command.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100100" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](e|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand|ec)\s+[a-z0-9+/=]{16,}</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\powershell\.exe$|\\pwsh\.exe$)</field>
+    <description>PowerShell started with an encoded command (1 of 2)</description>
+    <info type="text">sigma:powershell_encoded_command id:cf69b826-f7f8-4cf3-b097-0a31d76f43d9 stage:shadow</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>vigil_shadow,powershell_encoded_command,</group>
+  </rule>
+  <rule id="100101" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](e|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand|ec)\s+[a-z0-9+/=]{16,}</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)(?:^PowerShell\.EXE$|^pwsh\.dll$)</field>
+    <description>PowerShell started with an encoded command (2 of 2)</description>
+    <info type="text">sigma:powershell_encoded_command id:cf69b826-f7f8-4cf3-b097-0a31d76f43d9 stage:shadow</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>vigil_shadow,powershell_encoded_command,</group>
+  </rule>
+</group>
