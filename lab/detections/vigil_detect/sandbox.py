@@ -23,6 +23,7 @@ import subprocess
 import time
 from typing import Any, Dict, List
 
+from . import rules
 from .wazuh_api import WazuhAPI
 
 IMAGE = "wazuh/wazuh-manager:4.14.6"
@@ -82,6 +83,18 @@ def prepare(api: WazuhAPI, wait: float = 240) -> None:
 def load_rules(api: WazuhAPI, rule_files: Dict[str, str]) -> None:
     """Upload our combined rule file. Each new logtest session reads it fresh."""
     api.put_rule_file(RULES_FILE, "\n".join(rule_files[k] for k in sorted(rule_files)))
+
+
+def ready(port: int = PORT, wait: float = 240, start: bool = False) -> WazuhAPI:
+    """A sandbox that is up, patched and holding the repo's current rules."""
+    if start:
+        up(port=port)
+    api = client(port)
+    api.wait_ready(wait)
+    prepare(api, wait)
+    dets = [d for d in rules.load_all() if d.stage != "off" and d.xml_path.exists()]
+    load_rules(api, {d.name: d.xml_path.read_text(encoding="utf-8") for d in dets})
+    return api
 
 
 def replay(api: WazuhAPI, events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

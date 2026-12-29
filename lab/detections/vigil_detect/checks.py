@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -59,6 +60,11 @@ class Counts:
     misses: List[str] = field(default_factory=list)
     false_hits: List[str] = field(default_factory=list)
     covered_by: List[str] = field(default_factory=list)
+    # One entry per event, for `test`: kind (bad, good, everyday), verdict, event, note.
+    outcomes: List[Dict[str, str]] = field(default_factory=list)
+
+    def note(self, kind: str, verdict: str, event: Dict[str, Any], note: str = "") -> None:
+        self.outcomes.append({"kind": kind, "verdict": verdict, "event": _describe(event), "note": note})
 
     @property
     def passed(self) -> bool:
@@ -105,6 +111,14 @@ def _replay_doc(det: Detection) -> str:
         return det.text
 
 
+def sigma_matches(det: Detection, event: Dict[str, Any]) -> bool:
+    return bool(replay_sigma(_replay_doc(det), [event])["matched"])
+
+
+def _good_events(det: Detection, corpus: List[Dict[str, Any]]) -> List[Any]:
+    return [("good", e) for e in det.should_not_match] + [("everyday", e) for e in corpus]
+
+
 def sigma_counts(det: Detection, corpus: List[Dict[str, Any]]) -> Counts:
     rule = _replay_doc(det)
     counts = Counts()
@@ -112,47 +126,90 @@ def sigma_counts(det: Detection, corpus: List[Dict[str, Any]]) -> Counts:
         result = replay_sigma(rule, [event])
         if result["matched"]:
             counts.tp += 1
+            counts.note("bad", "caught", event)
         else:
             counts.fn += 1
             counts.misses.append(f"{_describe(event)} ({result.get('reason')})")
-    for event in det.should_not_match + corpus:
+            counts.note("bad", "missed", event, str(result.get("reason") or ""))
+    for kind, event in _good_events(det, corpus):
         if replay_sigma(rule, [event])["matched"]:
             counts.fp += 1
             counts.false_hits.append(_describe(event))
+            counts.note(kind, "false_alarm", event)
         else:
             counts.tn += 1
+            counts.note(kind, "quiet", event)
     return counts
 
 
 def logtest_counts(det: Detection, ids: List[str], corpus: List[Dict[str, Any]], api: Any) -> Counts:
     counts = Counts()
     bad = api.logtest(det.should_match)
-    good = api.logtest(det.should_not_match + corpus)
+    good_events = _good_events(det, corpus)
+    good = api.logtest([event for _, event in good_events])
     for event, out in zip(det.should_match, bad):
         if out["id"] in ids:
             counts.tp += 1
+            counts.note("bad", "caught", event)
         elif out["id"] and (out.get("level") or 0) > 0 and "vigil_detections" not in out.get("groups", []):
             # Wazuh already alerts on this event with a stock rule, which wins it, so ours
             # never fires on it. Not a gap in coverage, but worth knowing: report, don't fail.
             counts.covered += 1
-            counts.covered_by.append(
-                f"{_describe(event)} (stock rule {out['id']}, level {out['level']}: {out['description']})"
-            )
+            stock = f"stock rule {out['id']}, level {out['level']}: {out['description']}"
+            counts.covered_by.append(f"{_describe(event)} ({stock})")
+            counts.note("bad", "covered", event, stock)
         else:
             counts.fn += 1
             ended = f"ended on rule {out['id']} ({out['description']})" if out["id"] else "no rule matched"
             counts.misses.append(f"{_describe(event)} ({ended})")
-    for event, out in zip(det.should_not_match + corpus, good):
+            counts.note("bad", "missed", event, ended)
+    for (kind, event), out in zip(good_events, good):
         if out["id"] in ids:
             counts.fp += 1
             counts.false_hits.append(_describe(event))
+            counts.note(kind, "false_alarm", event)
         else:
             counts.tn += 1
+            counts.note(kind, "quiet", event)
     return counts
 
 
 def _xml_rules(text: str) -> List[Any]:
     return wazuh_xml.parse_all(text)
+
+
+def live_index(det: Detection) -> Optional[int]:
+    """Which should_match event the live test command causes."""
+
+    def arguments(line: str) -> str:
+        # Quotes, spacing and the program's path differ between what you type and what Windows logs.
+        return " ".join(re.sub("[\"']", "", line).split()[1:])
+
+    for n, event in enumerate(det.should_match):
+        logged = str(((event.get("win") or {}).get("eventdata") or {}).get("commandLine") or "")
+        if arguments(logged) == arguments(str((det.live or {}).get("command") or "")):
+            return n
+    return None
+
+
+def live_problem(det: Detection, all_dets: List[Detection]) -> str:
+    """Why tests/<name>/live.yml is unusable, or "". Its command must also be a known-bad
+    event, so every engine that tests the rule has already shown the command fires it."""
+    live = det.live or {}
+    missing = [k for k in ("command", "marker", "harmless") if not isinstance(live.get(k), str) or not live[k]]
+    if missing:
+        return f"live.yml needs text for {', '.join(missing)}"
+    if any(c in live["marker"] for c in "*?\\"):
+        return "live.yml marker must not contain * ? or a backslash"
+    if live["marker"] not in live["command"]:
+        return "live.yml marker must be part of the command"
+
+    for other in all_dets:
+        if other.name != det.name and live["marker"] in str((other.live or {}).get("command") or ""):
+            return f"live.yml marker also appears in {other.name}'s command, so their alerts would mix"
+    if live_index(det) is None:
+        return "add the event it causes to should_match.jsonl"
+    return ""
 
 
 def check_one(det: Detection, all_dets: List[Detection], api: Any = None) -> Result:
@@ -192,6 +249,10 @@ def check_one(det: Detection, all_dets: List[Detection], api: Any = None) -> Res
             f"{len(det.should_not_match)} in tests/{det.name}/should_not_match.jsonl",
         )
     )
+
+    if det.live is not None:
+        problem = live_problem(det, all_dets)
+        checks.append(Check("Live test command is one of the known-bad events", not problem, True, problem))
 
     vigil = lint_rule(det.text)
     for c in vigil["checks"]:
@@ -276,7 +337,16 @@ def check_one(det: Detection, all_dets: List[Detection], api: Any = None) -> Res
     corpus = benign_events(det)
     result.engines["sigma_replay"] = sigma_counts(det, corpus)
     if api is not None and ids and det.stage != "off":
-        result.engines["wazuh_logtest"] = logtest_counts(det, ids, corpus, api)
+        counts = result.engines["wazuh_logtest"] = logtest_counts(det, ids, corpus, api)
+        n = live_index(det) if det.live else None
+        if n is not None:
+            # If a stock rule won this event, a live test could never show our rule working.
+            ours = counts.outcomes[n]["verdict"] == "caught"
+            checks.append(
+                Check(
+                    "Live test command fires this rule, not a stock one", ours, True, counts.outcomes[n]["note"]
+                )
+            )
     return result
 
 

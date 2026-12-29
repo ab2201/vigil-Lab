@@ -1,0 +1,5 @@
+# Harmless command for `python3 -m vigil_detect live-test rundll32_proxy_execution`.
+# Its event is also in should_match.jsonl, so CI proves the rule catches it.
+command: rundll32.exe C:\Users\Public\vigil-lab-test-rundll32.dll,Start
+marker: vigil-lab-test-rundll32
+harmless: tries to load a DLL that does not exist. Windows shows an error box; click OK.

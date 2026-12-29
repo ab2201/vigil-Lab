@@ -1,5 +1,8 @@
 """Command line: python -m vigil_detect <command>. Run from lab/detections.
 
+test [NAME ...]         test rules by hand: one line per event, pass or fail
+try 'COMMAND LINE'      which rules would fire on this? (nothing is run)
+live-test NAME          after deploying: trigger a rule safely and watch for the alert
 convert                 write wazuh/<name>.xml for every Sigma rule
 check [--logtest]       lint, convert-check and replay every rule; --logtest adds Wazuh
 sandbox up|down         start or remove the throwaway Wazuh test manager (Docker)
@@ -54,17 +57,7 @@ def cmd_convert(args: argparse.Namespace) -> int:
 def _api_for_check(args: argparse.Namespace):
     if not args.logtest:
         return None
-    if args.start_sandbox:
-        sandbox.up(port=args.sandbox_port)
-    api = sandbox.client(args.sandbox_port)
-    api.wait_ready(args.sandbox_wait)
-    sandbox.prepare(api, args.sandbox_wait)
-    files = {}
-    for det in rules.load_all():
-        if det.stage != "off" and det.xml_path.exists():
-            files[det.name] = det.xml_path.read_text(encoding="utf-8")
-    sandbox.load_rules(api, files)
-    return api
+    return sandbox.ready(args.sandbox_port, args.sandbox_wait, start=args.start_sandbox)
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -143,11 +136,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = sub.add_parser("bundle", help="print the rule file deploy uploads")
     p.set_defaults(func=cmd_bundle)
 
-    from . import agent, deploy, shadow
+    from . import agent, deploy, shadow, testing
 
     agent.add_parser(sub)
     deploy.add_parser(sub)
     shadow.add_parser(sub)
+    testing.add_parser(sub, sandbox_args)
 
     args = parser.parse_args(argv)
     return args.func(args)
