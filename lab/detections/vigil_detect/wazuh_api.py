@@ -146,12 +146,23 @@ class WazuhAPI:
     # -- rule files ---------------------------------------------------------------------
 
     def get_rule_file(self, name: str) -> Optional[str]:
+        """The file's text, or None when the manager has no such file."""
         try:
-            return self._request("GET", f"/rules/files/{name}", params={"raw": "true"}, raw=True)
+            text = self._request("GET", f"/rules/files/{name}", params={"raw": "true"}, raw=True)
         except WazuhAPIError as exc:
             if "HTTP 404" in str(exc) or "1415" in str(exc):
                 return None
             raise
+        # Even with raw=true, Wazuh reports a file it can't return as HTTP 200 with a JSON
+        # body. A rule file is XML, so it never parses as JSON.
+        try:
+            payload = json.loads(text)
+        except ValueError:
+            return text
+        failed = ((payload.get("data") or {}).get("failed_items")) or []
+        if any((item.get("error") or {}).get("code") == 1415 for item in failed):  # file not found
+            return None
+        raise WazuhAPIError(f"GET /rules/files/{name}: {text[:500]}")
 
     def put_rule_file(self, name: str, xml: str) -> None:
         payload = self._request(
