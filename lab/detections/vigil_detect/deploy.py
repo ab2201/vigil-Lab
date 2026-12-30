@@ -10,7 +10,7 @@ Nothing on GitHub can reach your own network. Instead, a timer on the lab host (
    (shadow rules at level 3, live rules at their Sigma level);
 4. does nothing if the manager already has that exact file;
 5. uploads it over the Wazuh API, asks the manager to validate its configuration, and
-   puts the previous file back if validation fails;
+   puts the previous file back (or removes the new one, if there was none) if either fails;
 6. restarts the manager, checks every expected rule id is loaded, and appends one line
    to the deploy log (commit, time, file hash, rule ids).
 
@@ -95,6 +95,16 @@ def _log(entry: Dict[str, object]) -> None:
         fh.write(json.dumps(entry, sort_keys=True) + "\n")
 
 
+def _put_back(api: WazuhAPI, previous: Optional[str]) -> None:
+    """Leave the manager with the rule file it had before this deploy, or with none."""
+    if api.get_rule_file(REMOTE_FILE) == previous:
+        return  # Wazuh restores an existing file itself when it refuses an upload
+    if previous is not None:
+        api.put_rule_file(REMOTE_FILE, previous)
+    else:
+        api.delete_rule_file(REMOTE_FILE)
+
+
 def cmd_deploy(args: argparse.Namespace) -> int:
     env = {**_load_env(args.env_file), **{k: v for k, v in os.environ.items() if k.startswith("WAZUH_")}}
     url = args.url or env.get("WAZUH_API_URL", "https://localhost:55000")
@@ -142,14 +152,16 @@ def cmd_deploy(args: argparse.Namespace) -> int:
     if previous is not None:
         (STATE_DIR / "previous_vigil_detections.xml").write_text(previous, encoding="utf-8")
 
-    api.put_rule_file(REMOTE_FILE, content)
-    problem = api.validate()
+    try:
+        api.put_rule_file(REMOTE_FILE, content)
+        problem = api.validate()
+    except WazuhAPIError as exc:
+        # Wazuh tests the rules during the upload. When it refuses a first upload, it
+        # leaves the refused file in place.
+        problem = str(exc)
     if problem:
-        print(f"the manager rejected the new rules, putting the previous file back: {problem}")
-        if previous is not None:
-            api.put_rule_file(REMOTE_FILE, previous)
-        else:
-            api.delete_rule_file(REMOTE_FILE)
+        print(f"the manager rejected the new rules, putting the previous state back: {problem}")
+        _put_back(api, previous)
         _log(
             {
                 "at": dt.datetime.now(dt.timezone.utc).isoformat(),
