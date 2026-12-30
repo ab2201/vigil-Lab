@@ -108,7 +108,7 @@ LLM_JOB_TIMEOUT=600           # the 180 s default is too short for a 30B on CPU
 AGENT_MAX_OUTPUT_TOKENS=16000 # room if the investigation agent's calls think
 ```
 
-2. `./shutdown_all.sh && ./start.sh -d`
+2. Restart Vigil: `systemctl --user restart vigil` if the `vigil` service is installed (it starts Vigil with the distro, and a second start by hand can collide with it), otherwise `./shutdown_all.sh && ./start.sh -d`.
 3. **Settings → AI models → Providers & Keys → Ollama**: set the base URL to `http://172.17.0.1:11434`. The URL is also stored per provider, so `.env` alone does not move an existing provider.
 4. Tick the new model in the Bifrost allow-list, then assign it to triage and to the investigation agent in **Settings → AI models**.
 5. Watch a few triage runs and the agent ledger. To roll back, set the URL and model back to `MODEL-HOST` and `qwen2.5:7b`; the 7B stays installed there.
