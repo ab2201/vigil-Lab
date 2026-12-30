@@ -1,0 +1,81 @@
+title: AI agent ran a hidden or download-and-run command
+id: b383eb34-537a-46bd-95b5-dbc9255b1cdd
+status: experimental
+description: >
+  Coding agents start shells all day, so the shell alone means nothing. A command that is
+  encoded, or that downloads code and runs it at once, is different: nobody can read what
+  it does before it runs. An agent steered by a poisoned web page, repository or tool
+  result often produces exactly this. A person typing in the editor's own terminal looks
+  the same, so check the agent's log before calling it prompt injection.
+references:
+  - https://atlas.mitre.org/techniques/AML.T0053
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1698/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.t1698
+  - attack.stealth
+  - attack.t1027.010
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  # The agent started it: desktop apps and native command-line agents...
+  selection_agent:
+    - ParentImage|endswith:
+        - '\Cursor.exe'
+        - '\claude.exe'
+        - '\Windsurf.exe'
+        - '\codex.exe'
+        - '\codex-command-runner.exe'
+        - '\copilot.exe'
+        - '\opencode.exe'
+        - '\Antigravity.exe'
+        - '\Microsoft VS Code\Code.exe'
+    # ...and agents that run inside Node.js, where the parent is only node.exe.
+    - ParentImage|endswith: '\node.exe'
+      ParentCommandLine|contains:
+        - 'claude-code'
+        - 'gemini-cli'
+        - '\codex\'
+        - '@github\copilot'
+
+  selection_shell:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\bash.exe'
+      - '\sh.exe'
+  behaviour_text:
+    CommandLine|contains:
+      - 'FromBase64String('
+      - '.DownloadString('
+      - '.DownloadData('
+      - 'bitsadmin /transfer'
+      - 'certutil -urlcache'
+      - 'certutil.exe -urlcache'
+  # PowerShell with -EncodedCommand or any short form of it.
+  behaviour_encoded:
+    CommandLine|contains:
+      - 'powershell'
+      - 'pwsh'
+    CommandLine|re|i: '\s[-/](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc[a-z]{0,6})\s+[a-z0-9+/=]{16,}'
+  # Something fetched, then piped into a shell.
+  behaviour_pipe:
+    CommandLine|contains:
+      - '://'
+      - 'irm '
+      - 'iwr '
+    CommandLine|re|i: '\|\s?(?:iex|invoke-expression|powershell|pwsh|cmd|bash|sh)\b'
+  condition: selection_agent and selection_shell and 1 of behaviour_*
+falsepositives:
+  - Installing a tool with the vendor's own one-line installer, typed by you or by the agent at your request. Make an exception for that address.
+level: medium
+wazuh_rule_id: 100250
+wazuh_outranks: [92021, 92028, 92052]

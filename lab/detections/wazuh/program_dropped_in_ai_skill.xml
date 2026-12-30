@@ -1,0 +1,17 @@
+<!-- Generated from rules/program_dropped_in_ai_skill.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 11. Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100330" level="3">
+    <if_sid>61613, 92200, 92203</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\.exe$|\.dll$|\.scr$|\.com$|\.pif$|\.hta$|\.lnk$)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\\\\\.claude\\\\skills\\\\|\\\\\.claude\\\\plugins\\\\|\\\\\.codex\\\\skills\\\\|\\\\\.gemini\\\\extensions\\\\)</field>
+    <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)(?:\\\\node_modules\\\\|\\\\\.venv\\\\|\\\\venv\\\\)</field>
+    <description>Program file dropped into an AI agent skill or plugin</description>
+    <info type="text">sigma:program_dropped_in_ai_skill id:72d540df-36c6-4f44-8c48-548fea1ee152 stage:shadow</info>
+    <mitre>
+      <id>T1195.001</id>
+      <id>T1204.005</id>
+    </mitre>
+    <group>vigil_shadow,program_dropped_in_ai_skill,</group>
+  </rule>
+</group>

@@ -1,0 +1,26 @@
+<!-- Generated from rules/llm_api_lookup_by_script_host.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 22. Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100320" level="3">
+    <if_group>sysmon_event_22</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\wscript\.exe$|\\\\cscript\.exe$|\\\\mshta\.exe$|\\\\rundll32\.exe$|\\\\regsvr32\.exe$|\\\\msbuild\.exe$|\\\\installutil\.exe$|\\\\certutil\.exe$|\\\\bitsadmin\.exe$|\\\\winword\.exe$|\\\\excel\.exe$)</field>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)(?:^router\.huggingface\.co$|^api-inference\.huggingface\.co$|^generativelanguage\.googleapis\.com$|^api\.openai\.com$|^api\.anthropic\.com$|^api\.x\.ai$|^api\.deepseek\.com$|^api\.mistral\.ai$|^api\.groq\.com$|^api\.together\.xyz$|^openrouter\.ai$)</field>
+    <description>Script tool or dropped program looked up an AI model service (1 of 2)</description>
+    <info type="text">sigma:llm_api_lookup_by_script_host id:73c11efe-f770-413f-bd5d-2d22c88f3985 stage:shadow</info>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>vigil_shadow,llm_api_lookup_by_script_host,</group>
+  </rule>
+  <rule id="100321" level="3">
+    <if_group>sysmon_event_22</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\AppData\\\\Local\\\\Temp\\\\|\\\\Downloads\\\\|\\\\Users\\\\Public\\\\)</field>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)(?:^router\.huggingface\.co$|^api-inference\.huggingface\.co$|^generativelanguage\.googleapis\.com$|^api\.openai\.com$|^api\.anthropic\.com$|^api\.x\.ai$|^api\.deepseek\.com$|^api\.mistral\.ai$|^api\.groq\.com$|^api\.together\.xyz$|^openrouter\.ai$)</field>
+    <description>Script tool or dropped program looked up an AI model service (2 of 2)</description>
+    <info type="text">sigma:llm_api_lookup_by_script_host id:73c11efe-f770-413f-bd5d-2d22c88f3985 stage:shadow</info>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>vigil_shadow,llm_api_lookup_by_script_host,</group>
+  </rule>
+</group>

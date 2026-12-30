@@ -1,0 +1,101 @@
+<!-- Generated from rules/ai_agent_encoded_or_download_shell.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100250" level="3">
+    <if_sid>61603, 92021, 92028, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:FromBase64String\(|\.DownloadString\(|\.DownloadData\(|bitsadmin \/transfer|certutil -urlcache|certutil\.exe -urlcache)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\bash\.exe$|\\\\sh\.exe$)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:\\\\Cursor\.exe$|\\\\claude\.exe$|\\\\Windsurf\.exe$|\\\\codex\.exe$|\\\\codex-command-runner\.exe$|\\\\copilot\.exe$|\\\\opencode\.exe$|\\\\Antigravity\.exe$|\\\\Microsoft VS Code\\\\Code\.exe$)</field>
+    <description>AI agent ran a hidden or download-and-run command (1 of 6)</description>
+    <info type="text">sigma:ai_agent_encoded_or_download_shell id:b383eb34-537a-46bd-95b5-dbc9255b1cdd stage:shadow</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1698</id>
+      <id>T1027.010</id>
+      <id>T1105</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_encoded_or_download_shell,</group>
+  </rule>
+  <rule id="100251" level="3">
+    <if_sid>61603, 92021, 92028, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:powershell|pwsh)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc[a-z]{0,6})\s+[a-z0-9+/=]{16,}</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\bash\.exe$|\\\\sh\.exe$)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:\\\\Cursor\.exe$|\\\\claude\.exe$|\\\\Windsurf\.exe$|\\\\codex\.exe$|\\\\codex-command-runner\.exe$|\\\\copilot\.exe$|\\\\opencode\.exe$|\\\\Antigravity\.exe$|\\\\Microsoft VS Code\\\\Code\.exe$)</field>
+    <description>AI agent ran a hidden or download-and-run command (2 of 6)</description>
+    <info type="text">sigma:ai_agent_encoded_or_download_shell id:b383eb34-537a-46bd-95b5-dbc9255b1cdd stage:shadow</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1698</id>
+      <id>T1027.010</id>
+      <id>T1105</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_encoded_or_download_shell,</group>
+  </rule>
+  <rule id="100252" level="3">
+    <if_sid>61603, 92021, 92028, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?::\/\/|irm |iwr )</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\|\s?(?:iex|invoke-expression|powershell|pwsh|cmd|bash|sh)\b</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\bash\.exe$|\\\\sh\.exe$)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:\\\\Cursor\.exe$|\\\\claude\.exe$|\\\\Windsurf\.exe$|\\\\codex\.exe$|\\\\codex-command-runner\.exe$|\\\\copilot\.exe$|\\\\opencode\.exe$|\\\\Antigravity\.exe$|\\\\Microsoft VS Code\\\\Code\.exe$)</field>
+    <description>AI agent ran a hidden or download-and-run command (3 of 6)</description>
+    <info type="text">sigma:ai_agent_encoded_or_download_shell id:b383eb34-537a-46bd-95b5-dbc9255b1cdd stage:shadow</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1698</id>
+      <id>T1027.010</id>
+      <id>T1105</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_encoded_or_download_shell,</group>
+  </rule>
+  <rule id="100253" level="3">
+    <if_sid>61603, 92021, 92028, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:FromBase64String\(|\.DownloadString\(|\.DownloadData\(|bitsadmin \/transfer|certutil -urlcache|certutil\.exe -urlcache)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\bash\.exe$|\\\\sh\.exe$)</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)(?:claude-code|gemini-cli|\\\\codex\\\\|@github\\\\copilot)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\node\.exe$</field>
+    <description>AI agent ran a hidden or download-and-run command (4 of 6)</description>
+    <info type="text">sigma:ai_agent_encoded_or_download_shell id:b383eb34-537a-46bd-95b5-dbc9255b1cdd stage:shadow</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1698</id>
+      <id>T1027.010</id>
+      <id>T1105</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_encoded_or_download_shell,</group>
+  </rule>
+  <rule id="100254" level="3">
+    <if_sid>61603, 92021, 92028, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:powershell|pwsh)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc[a-z]{0,6})\s+[a-z0-9+/=]{16,}</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\bash\.exe$|\\\\sh\.exe$)</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)(?:claude-code|gemini-cli|\\\\codex\\\\|@github\\\\copilot)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\node\.exe$</field>
+    <description>AI agent ran a hidden or download-and-run command (5 of 6)</description>
+    <info type="text">sigma:ai_agent_encoded_or_download_shell id:b383eb34-537a-46bd-95b5-dbc9255b1cdd stage:shadow</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1698</id>
+      <id>T1027.010</id>
+      <id>T1105</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_encoded_or_download_shell,</group>
+  </rule>
+  <rule id="100255" level="3">
+    <if_sid>61603, 92021, 92028, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?::\/\/|irm |iwr )</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\|\s?(?:iex|invoke-expression|powershell|pwsh|cmd|bash|sh)\b</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\bash\.exe$|\\\\sh\.exe$)</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)(?:claude-code|gemini-cli|\\\\codex\\\\|@github\\\\copilot)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\node\.exe$</field>
+    <description>AI agent ran a hidden or download-and-run command (6 of 6)</description>
+    <info type="text">sigma:ai_agent_encoded_or_download_shell id:b383eb34-537a-46bd-95b5-dbc9255b1cdd stage:shadow</info>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1698</id>
+      <id>T1027.010</id>
+      <id>T1105</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_encoded_or_download_shell,</group>
+  </rule>
+</group>

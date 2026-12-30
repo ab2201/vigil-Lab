@@ -169,6 +169,22 @@ field maps and lists of field maps; modifiers `contains`, `startswith`, `endswit
 aggregations and correlations. Log sources are those in `logsources.yml` (Windows Sysmon and
 event channels today).
 
+### When a weak stock rule takes the event first
+
+Wazuh raises one alert per event, and its stock rules answer first. Some of those say very
+little: rule 92052 (level 4) fires whenever anything but Explorer or cmd starts `cmd.exe`,
+and 92200 (level 6) treats every `.json` file as JavaScript. Vigil reads neither, but each
+would keep our shadow rule from ever counting a hit. A rule can name them:
+
+```yaml
+wazuh_outranks: [92052]
+```
+
+The converter then hangs our rule under that stock rule as well, so ours answers first. Only
+the ids under `weak_stock_rules` in `logsources.yml` are allowed, and a unit test keeps every
+one below level 7, so this can never take an alert away from Vigil. Use it when `test NAME
+--wazuh` says a known-bad event was "caught by a stock Wazuh rule" of level 0 to 6.
+
 ### Hand-written XML
 
 For anything the converter cannot express (a Linux syslog rule, a frequency rule), write

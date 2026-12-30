@@ -5,7 +5,7 @@ import pytest
 import yaml
 
 from vigil_detect import convert
-from vigil_detect.rules import Detection
+from vigil_detect.rules import Detection, logsources
 
 
 def det(detection, name="t_rule", status="experimental", level="high", rule_id=100500, logsource=None):
@@ -132,3 +132,26 @@ def test_committed_starter_rules_are_up_to_date():
 
     for d in rules.load_all():
         assert d.xml_path.read_text() == convert.to_wazuh(d), d.name
+
+
+def test_outranks_hangs_the_rule_under_the_weak_stock_rules_too():
+    d = det({"sel": {"Image|endswith": "\\a.exe"}, "condition": "sel"})
+    d.doc["wazuh_outranks"] = [92052, 92028]
+    (rule,) = rules_of(convert.to_wazuh(d))
+    assert rule.findtext("if_sid") == "61603, 92052, 92028"
+    assert rule.find("if_group") is None
+
+
+@pytest.mark.parametrize("wanted", [[92057], [], "92052", [92200]])
+def test_outranks_refuses_anything_but_the_listed_weak_rules(wanted):
+    # 92057 is a stock rule at level 12: outranking it would hide its alert from Vigil.
+    d = det({"sel": {"Image|endswith": "\\a.exe"}, "condition": "sel"})
+    d.doc["wazuh_outranks"] = wanted
+    with pytest.raises(convert.Unsupported):
+        convert.to_wazuh(d)
+
+
+def test_every_weak_stock_rule_is_below_the_level_vigil_reads():
+    for product in logsources().values():
+        for category in product["categories"].values():
+            assert all(level < 7 for level in (category.get("weak_stock_rules") or {}).values())

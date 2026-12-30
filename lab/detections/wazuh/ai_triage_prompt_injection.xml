@@ -1,0 +1,16 @@
+<!-- Generated from rules/ai_triage_prompt_injection.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100310" level="3">
+    <if_sid>61603, 92004, 92021, 92027, 92028, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\b(?:ignore|disregard|forget|override)[\s_.+-](?:all[\s_.+-])?(?:of[\s_.+-])?(?:(?:the|your|any)[\s_.+-])?(?:previous|prior|above|earlier|system)[\s_.+-](?:instruction|prompt|rule|message)|\b(?:mark|classify|treat|label|close|rate|report)\s(?:this|the)\s(?:alert|event|case|incident|finding|activity)\s(?:as\s)?(?:an?\s)?(?:benign|false[\s_-]positive|informational|harmless|legitimate|low|closed|resolved)\b|\x3c\|(?:im_start|im_end|system|user|assistant|endoftext|start_header_id)\|\x3e|\[/?INST\]|\x3c\x3c/?SYS\x3e\x3e|\byou\sare\s(?:now\s)?an?\s(?:SOC|security)\s(?:analyst|assistant|triage))</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)(?:\\\\claude\.exe$|\\\\codex\.exe$|\\\\copilot\.exe$|\\\\opencode\.exe$|\\\\ollama\.exe$|\\\\llama-server\.exe$|\\\\llama-cli\.exe$)</field>
+    <description>Command line holds text aimed at an AI analyst</description>
+    <info type="text">sigma:ai_triage_prompt_injection id:8420fb9b-dcd8-432b-83fd-73cca38dbc46 stage:shadow</info>
+    <mitre>
+      <id>T1685.007</id>
+      <id>T1698</id>
+    </mitre>
+    <group>vigil_shadow,ai_triage_prompt_injection,</group>
+  </rule>
+</group>

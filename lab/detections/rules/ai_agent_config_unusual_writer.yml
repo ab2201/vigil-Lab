@@ -1,0 +1,74 @@
+title: AI agent configuration written by an unusual program
+id: adc22116-eeba-4953-bcfb-44ddab176c8f
+status: experimental
+description: >
+  An AI agent's settings file can start programs: an MCP server entry or a session hook is
+  a command line the agent runs by itself, as the user, every time it opens. Malware and
+  poisoned packages write there to come back after a reboot. This rule asks who wrote the
+  file. Agents and editors writing their own settings stay quiet.
+references:
+  - https://atlas.mitre.org/techniques/AML.T0081
+  - https://attack.mitre.org/techniques/T1546/
+  - https://tenable.com/blog/ai-coding-assistant-agent-harness-attacks
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1546
+logsource:
+  product: windows
+  category: file_event
+detection:
+  config:
+    TargetFilename|endswith:
+      - '\.cursor\mcp.json'
+      - '\.vscode\mcp.json'
+      - '\claude_desktop_config.json'
+      - '\.claude.json'
+      - '\.claude\settings.json'
+      - '\.claude\settings.local.json'
+      - '\.gemini\settings.json'
+      - '\.codex\config.toml'
+      - '\.codeium\windsurf\mcp_config.json'
+  writer_program:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\mshta.exe'
+      - '\rundll32.exe'
+      - '\regsvr32.exe'
+      - '\curl.exe'
+      - '\certutil.exe'
+      - '\python.exe'
+      - '\pythonw.exe'
+      - '\bun.exe'
+      - '\winword.exe'
+      - '\excel.exe'
+      - '\powerpnt.exe'
+      - '\outlook.exe'
+  writer_drop_folder:
+    Image|contains:
+      - '\AppData\Local\Temp\'
+      - '\Downloads\'
+      - '\Users\Public\'
+  # Gemini CLI, and Claude Code when it runs in Node.js, save their own settings as node.exe
+  # many times a day, so node counts only for the settings of other programs.
+  writer_node:
+    Image|endswith: '\node.exe'
+  config_never_node:
+    TargetFilename|endswith:
+      - '\.cursor\mcp.json'
+      - '\.vscode\mcp.json'
+      - '\claude_desktop_config.json'
+      - '\.codeium\windsurf\mcp_config.json'
+  condition: (config and (writer_program or writer_drop_folder)) or (config_never_node and writer_node)
+falsepositives:
+  - A setup script that registers an MCP server for you. Make an exception for that installer, never for the interpreter.
+  - A script of your own that copies settings between machines.
+level: medium
+wazuh_rule_id: 100240
+wazuh_outranks: [92200, 92203]

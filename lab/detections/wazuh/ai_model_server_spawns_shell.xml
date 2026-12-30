@@ -1,0 +1,29 @@
+<!-- Generated from rules/ai_model_server_spawns_shell.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100290" level="3">
+    <if_sid>61603, 92028, 92052</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\cmd\.exe$|\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\bash\.exe$|\\\\wscript\.exe$|\\\\cscript\.exe$|\\\\mshta\.exe$|\\\\rundll32\.exe$|\\\\regsvr32\.exe$|\\\\certutil\.exe$|\\\\bitsadmin\.exe$|\\\\curl\.exe$)</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)\s(?:serve|runner)\b</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\ollama\.exe$</field>
+    <description>Local AI model server started a shell (1 of 2)</description>
+    <info type="text">sigma:ai_model_server_spawns_shell id:58f11419-0f20-4e49-83c1-2b77defff50a stage:shadow</info>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>vigil_shadow,ai_model_server_spawns_shell,</group>
+  </rule>
+  <rule id="100291" level="3">
+    <if_sid>61603, 92028, 92052</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\cmd\.exe$|\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\bash\.exe$|\\\\wscript\.exe$|\\\\cscript\.exe$|\\\\mshta\.exe$|\\\\rundll32\.exe$|\\\\regsvr32\.exe$|\\\\certutil\.exe$|\\\\bitsadmin\.exe$|\\\\curl\.exe$)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:\\\\llama-server\.exe$|\\\\ollama_llama_server\.exe$)</field>
+    <description>Local AI model server started a shell (2 of 2)</description>
+    <info type="text">sigma:ai_model_server_spawns_shell id:58f11419-0f20-4e49-83c1-2b77defff50a stage:shadow</info>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>vigil_shadow,ai_model_server_spawns_shell,</group>
+  </rule>
+</group>

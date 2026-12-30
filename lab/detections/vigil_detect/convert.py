@@ -114,6 +114,28 @@ def parent(logsource: Dict[str, Any]) -> Tuple[Dict[str, str], str]:
     return dict(entry["parent"]), str(entry.get("source") or "")
 
 
+def link_for(doc: Dict[str, Any]) -> Tuple[Dict[str, str], str]:
+    """``parent``, plus the weak stock rules this one names in ``wazuh_outranks``.
+
+    Wazuh raises one alert per event, and a stock rule at level 0 or 4 can take an event
+    before our shadow copy (level 3) is asked. Hanging our rule under that stock rule as
+    well lets it answer first. Only the stock rules listed in logsources.yml qualify: all
+    are below the level Vigil reads, so this can never take an alert away from Vigil."""
+    link, source = parent(doc.get("logsource") or {})
+    wanted = doc.get("wazuh_outranks")
+    if wanted is None:
+        return link, source
+    config = logsources().get(str(doc["logsource"].get("product") or "").lower()) or {}
+    entry = (config.get("categories") or {}).get(doc["logsource"].get("category")) or {}
+    allowed = entry.get("weak_stock_rules") or {}
+    if not isinstance(wanted, list) or not wanted or any(w not in allowed for w in wanted):
+        raise Unsupported(
+            f"wazuh_outranks {wanted!r} may only list this log source's weak_stock_rules in "
+            f"logsources.yml: {sorted(allowed)}"
+        )
+    return {"if_sid": ", ".join(str(i) for i in [entry["base_sid"], *wanted])}, source
+
+
 # --- values -> PCRE2 -----------------------------------------------------------------
 
 
@@ -397,7 +419,7 @@ def to_wazuh(det: Detection) -> str:
     dnf = detection_dnf(det.doc)
     if len(dnf) > MAX_RULES:
         raise Unsupported(f"the condition needs {len(dnf)} Wazuh rules; at most {MAX_RULES}: simplify it")
-    link, source = parent(det.logsource)
+    link, source = link_for(det.doc)
     level = level_for(det)
     title = _xml_text(str(det.doc.get("title") or det.name))
     groups = f"{det.stage == 'shadow' and 'vigil_shadow' or 'vigil_live'},{det.name},"

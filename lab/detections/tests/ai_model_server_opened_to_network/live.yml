@@ -1,0 +1,5 @@
+# Harmless command for `python3 -m vigil_detect live-test ai_model_server_opened_to_network`.
+# Its event is also in should_match.jsonl, so CI proves the rule catches it.
+command: "cmd.exe /c echo vigil-lab-test-ollama-host OLLAMA_HOST=0.0.0.0"
+marker: vigil-lab-test-ollama-host
+harmless: prints one line of text. It does not change any setting.

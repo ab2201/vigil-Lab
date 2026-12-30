@@ -1,0 +1,41 @@
+title: AI agent started with its safety checks turned off
+id: 5cb929e3-3cc0-4302-9cec-578d8ed97789
+status: experimental
+description: >
+  These switches let a coding agent run any command without asking. People use them for
+  convenience, and malware has used them to make an agent already installed on the machine
+  search it for secrets. Either way it is worth knowing which sessions ran unattended.
+references:
+  - https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/cross-platform/defense_evasion_genai_cli_unsafe_permission_bypass
+  - https://atlas.mitre.org/techniques/AML.T0053
+  - https://attack.mitre.org/techniques/T1059/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.execution
+  - attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_program:
+    Image|endswith:
+      - '\claude.exe'
+      - '\codex.exe'
+      - '\copilot.exe'
+      - '\opencode.exe'
+      - '\node.exe'
+      - '\bun.exe'
+  # --allow-dangerously-skip-permissions is left out on purpose: it only makes the mode
+  # available, and does not turn it on.
+  selection_switch:
+    CommandLine|re|i:
+      - '\s--dangerously-(?:skip-permissions|skip-sandbox|bypass-approvals-and-sandbox|bypass-hook-trust)\b'
+      - '\s--permission-mode[=\s]+bypassPermissions\b'
+      - '(?:codex|gemini|copilot).*\s--(?:yolo|allow-all-tools|allow-all|approval-mode[=\s]+yolo)\b'
+      - 'codex.*danger-full-access'
+  condition: all of selection_*
+falsepositives:
+  - You, on purpose. If that is routine, keep it to a throwaway VM and make an exception for that machine's group in Wazuh.
+level: medium
+wazuh_rule_id: 100280

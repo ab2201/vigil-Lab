@@ -1,0 +1,15 @@
+<!-- Generated from rules/ai_agent_safety_checks_bypassed.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100280" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\s--dangerously-(?:skip-permissions|skip-sandbox|bypass-approvals-and-sandbox|bypass-hook-trust)\b|\s--permission-mode[=\s]+bypassPermissions\b|(?:codex|gemini|copilot).*\s--(?:yolo|allow-all-tools|allow-all|approval-mode[=\s]+yolo)\b|codex.*danger-full-access)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\claude\.exe$|\\\\codex\.exe$|\\\\copilot\.exe$|\\\\opencode\.exe$|\\\\node\.exe$|\\\\bun\.exe$)</field>
+    <description>AI agent started with its safety checks turned off</description>
+    <info type="text">sigma:ai_agent_safety_checks_bypassed id:5cb929e3-3cc0-4302-9cec-578d8ed97789 stage:shadow</info>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_safety_checks_bypassed,</group>
+  </rule>
+</group>

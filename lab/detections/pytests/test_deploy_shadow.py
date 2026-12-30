@@ -16,7 +16,7 @@ def test_deprecated_rules_are_left_out(monkeypatch):
 
     def with_one_off(names=None):
         found = real(names)
-        found[0].doc["status"] = "deprecated"
+        next(d for d in found if d.name == "certutil_download").doc["status"] = "deprecated"
         return found
 
     monkeypatch.setattr(rules, "load_all", with_one_off)
