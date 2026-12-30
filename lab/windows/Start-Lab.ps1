@@ -8,13 +8,16 @@
     1. WSL distro up, kept alive by a hidden background process (WSL stops idle distros).
     2. Docker answering inside WSL (starts Docker Desktop, or the docker service, if needed).
     3. Wazuh single-node:  cd <WazuhDir> && docker compose up -d
-    4. Vigil:              cd <VigilDir> && ./start.sh -d   (also starts the SOC daemon)
+    4. Vigil:              systemctl --user start vigil, when that service is installed in the
+                           distro; otherwise cd <VigilDir> && ./start.sh -d
     5. Ollama:             GET <OllamaUrl>/api/version, if -OllamaUrl is given
   Each step waits for its service to answer and records OK / FAIL / SKIP. A transcript is
   written to %LOCALAPPDATA%\VigilLab\logs.
 
-  -Stop shuts Vigil down with ./shutdown_all.sh -d (containers stopped, data KEPT) and runs
-  docker compose down for Wazuh (volumes kept). It never deletes data.
+  A Vigil that already answers is left alone, so running this twice is safe.
+
+  -Stop stops the vigil service (if installed), runs ./shutdown_all.sh -d (containers stopped,
+  data KEPT) and runs docker compose down for Wazuh (volumes kept). It never deletes data.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\Start-Lab.ps1
@@ -36,9 +39,9 @@ param(
     # Where Vigil's gateway reaches Ollama, as seen from WSL. Empty = skip the check.
     [string]$OllamaUrl = "",
     [switch]$SkipWazuh,
-    # Leave the retired stack (Shuffle, DFIR-IRIS, Tenzir) alone. By default it is stopped
-    # and its autostart turned off, because it competes with Wazuh for WSL memory.
-    [switch]$KeepRetired,
+    # Also stop the old stack (Shuffle, DFIR-IRIS, Tenzir), turn off its autostart and remove
+    # EVERY swarm service on this Docker. Off by default: Wazuh may still send alerts to Shuffle.
+    [switch]$StopRetired,
     [string]$ShuffleDir = "~/Shuffle",
     [string]$IrisDir = "~/iris-web",
     [switch]$SkipVigil,
@@ -75,7 +78,10 @@ function Invoke-Wsl([string]$Command, [switch]$Root, [switch]$Interactive) {
     # Windows PowerShell 5.1 turns native stderr into errors under "Stop"; read it as text.
     $ErrorActionPreference = "Continue"
     $shellFlags = if ($Interactive) { "-lic" } else { "-lc" }
-    $wslArgs = (Get-WslArgs -Root:$Root) + @("--", "bash", $shellFlags, $Command)
+    # --exec skips the distro's default shell, which would expand $variables a second time.
+    # Base64 because Windows PowerShell 5.1 drops double quotes inside native arguments.
+    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Command))
+    $wslArgs = (Get-WslArgs -Root:$Root) + @("--exec", "bash", $shellFlags, "source <(echo $b64 | base64 -d)")
     $output = & wsl.exe @wslArgs 2>&1 | ForEach-Object { "$_" } |
         Where-Object { $_ -notmatch "no job control in this shell|cannot set terminal process group" }
     return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output -join "`n") }
@@ -93,6 +99,41 @@ function Wait-Http([string]$Url, [int[]]$Codes, [int]$Seconds) {
     }
     throw "no answer from $Url within $Seconds s (last status '$last')"
 }
+
+# --- Vigil's own service -----------------------------------------------------------
+# On a host where the user service vigil.service is installed, systemd starts Vigil as soon
+# as the distro starts. Everything here then goes through systemctl: it waits for a start
+# already in progress, where a second ./start.sh -d would collide with it.
+$VigilService = "vigil.service"
+$UserSystemd = 'export XDG_RUNTIME_DIR=/run/user/$(id -u); '
+
+# "loaded" = installed and systemd answers; "unreachable" = installed, but systemd does not
+# answer; "none" = not installed. The distro may have just booted, so allow systemd 60 s.
+function Get-VigilService {
+    $installed = (Invoke-Wsl "test -e ~/.config/systemd/user/$VigilService && echo installed").Output -match "installed"
+    $deadline = (Get-Date).AddSeconds(60)
+    do {
+        $r = Invoke-Wsl ($UserSystemd + "systemctl --user show $VigilService -p LoadState")
+        if ($r.Output -match "LoadState=loaded") { return "loaded" }
+        if (-not $installed) { return "none" }
+        Start-Sleep -Seconds 5
+    } while ((Get-Date) -lt $deadline)
+    return "unreachable"
+}
+
+function Test-VigilUp {
+    foreach ($url in $VigilApiUrl, $VigilConsoleUrl) {
+        $r = Invoke-Wsl "curl -s -o /dev/null -m 5 -w '%{http_code}' '$url'"
+        if ($r.Output.Trim() -ne "200") { return $false }
+    }
+    return $true
+}
+
+# The [a] keeps pgrep from matching the shell that runs it.
+function Test-VigilBackend { (Invoke-Wsl "pgrep -f 'uvicorn services.api.main:[a]pp' >/dev/null && echo running").Output -match "running" }
+
+$VigilApiUrl = "http://localhost:6987/api/health"
+$VigilConsoleUrl = "http://localhost:6988"
 
 function Show-Summary {
     $width = [Math]::Max(7, ($script:Results | ForEach-Object { $_.Service.Length } | Measure-Object -Maximum).Maximum)
@@ -114,6 +155,7 @@ if ($RegisterAtLogon) {
     $argList = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File `"$self`""
     if ($Distro) { $argList += " -Distro `"$Distro`"" }
     if ($OllamaUrl) { $argList += " -OllamaUrl `"$OllamaUrl`"" }
+    if ($StopRetired) { $argList += " -StopRetired" }
     $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argList
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
     $trigger.Delay = "PT1M"
@@ -164,6 +206,12 @@ Add-Result "WSL" "OK" ("distro " + $(if ($Distro) { $Distro } else { "(default)"
 if ($Stop) {
     if (-not $SkipVigil) {
         Write-Step "Stopping Vigil (data kept)"
+        # Stop the service first, or systemd would go on reporting it as active and a later
+        # start would do nothing. This also cancels a start still in progress.
+        if ((Get-VigilService) -eq "loaded") {
+            $r = Invoke-Wsl ($UserSystemd + "systemctl --user stop $VigilService")
+            Add-Result "Vigil service" $(if ($r.ExitCode -eq 0) { "OK" } else { "FAIL" }) "systemctl --user stop (exit $($r.ExitCode)); it starts again when the distro next starts"
+        }
         $r = Invoke-Wsl "cd $VigilDir && ./shutdown_all.sh -d" -Interactive
         Add-Result "Vigil" $(if ($r.ExitCode -eq 0) { "OK" } else { "FAIL" }) "shutdown_all.sh -d (exit $($r.ExitCode))"
     }
@@ -234,13 +282,13 @@ if (Test-Docker) {
     Show-Summary; Stop-Transcript | Out-Null; exit 1
 }
 
-# --- retired stack ------------------------------------------------------------------
-# Shuffle (compose + swarm services its orborus spawns), DFIR-IRIS and Tenzir are replaced
-# by Vigil. Their containers restart on their own when Docker starts, so stop them and turn
-# their restart policy off. Nothing is deleted: `docker compose up -d` in their folders
-# brings them back.
+# --- old stack (opt-in) --------------------------------------------------------------
+# With -StopRetired: stop Shuffle (compose + the swarm services its orborus spawns), DFIR-IRIS
+# and Tenzir, and turn their restart policy off. Containers and volumes are kept, so
+# `docker compose up -d` in their folders brings them back; the swarm services are removed
+# (every one on this Docker), and Shuffle's orborus creates its own again.
 function Stop-Retired {
-    Write-Step "Retired stack (Shuffle, IRIS, Tenzir)"
+    Write-Step "Old stack (Shuffle, IRIS, Tenzir)"
     $cmd = @(
         "for d in $ShuffleDir $IrisDir; do [ -f `$d/docker-compose.yml ] || [ -f `$d/compose.yaml ] || continue;",
         "  ids=`$(cd `$d && docker compose ps -aq); [ -n `"`$ids`" ] && docker update --restart=no `$ids >/dev/null;",
@@ -252,11 +300,11 @@ function Stop-Retired {
     $r = Invoke-Wsl $cmd
     $done = ($r.Output.Split("`n") | Where-Object { $_ -match "^(stopped|removed)" }) -join ", "
     if (-not $done) { $done = "nothing running" }
-    Add-Result "Retired stack" "OK" "$done; autostart off"
+    Add-Result "Old stack" "OK" "$done; autostart off"
 }
 
 # --- wazuh -------------------------------------------------------------------------
-if ($KeepRetired) { Add-Result "Retired stack" "SKIP" "-KeepRetired" } else { Stop-Retired }
+if ($StopRetired) { Stop-Retired } else { Add-Result "Old stack" "SKIP" "left as it is; -StopRetired stops Shuffle, IRIS and Tenzir" }
 
 if ($SkipWazuh) {
     Add-Result "Wazuh" "SKIP" "-SkipWazuh"
@@ -356,23 +404,42 @@ if ($SkipVigil) {
 } else {
     Write-Step "Vigil"
     $exists = Invoke-Wsl "test -x $VigilDir/start.sh && echo yes"
+    $service = Get-VigilService
+    $started = $null   # result of whichever start command ran
     if ($exists.Output -notmatch "yes") {
         Add-Result "Vigil" "SKIP" "$VigilDir/start.sh not found; clone vigil-lab there or pass -VigilDir"
+    } elseif (Test-VigilUp) {
+        Add-Result "Vigil" "OK" "already running, left alone ($VigilConsoleUrl)"
+    } elseif ($service -eq "unreachable") {
+        # Not ./start.sh: systemd may be starting Vigil right now.
+        Add-Result "Vigil" "FAIL" "$VigilService is installed but 'systemctl --user' does not answer; check systemd=true in /etc/wsl.conf"
+    } elseif ($service -eq "loaded") {
+        Write-Host "    starting $VigilService (waits for a start already in progress)"
+        $started = Invoke-Wsl ($UserSystemd + "systemctl --user start $VigilService")
+        # After a manual shutdown_all.sh the service still counts as active, so start did
+        # nothing. No backend process means it is safe to restart.
+        if ($started.ExitCode -eq 0 -and -not (Test-VigilBackend)) {
+            Write-Host "    no Vigil process after start; restarting the service"
+            $started = Invoke-Wsl ($UserSystemd + "systemctl --user restart $VigilService")
+        }
+        $hint = "see: systemctl --user status vigil"
     } else {
-        $r = Invoke-Wsl "cd $VigilDir && ./start.sh -d" -Interactive
-        $tail = ($r.Output.Split("`n") | Select-Object -Last 15) -join "`n"
-        Write-Host $tail
-        if ($r.ExitCode -ne 0) {
-            Add-Result "Vigil" "FAIL" "start.sh -d exited $($r.ExitCode); see the log in $LogDir"
+        $started = Invoke-Wsl "cd $VigilDir && ./start.sh -d" -Interactive
+        $hint = "see the log in $LogDir"
+    }
+    if ($started) {
+        Write-Host (($started.Output.Split("`n") | Select-Object -Last 15) -join "`n")
+        if ($started.ExitCode -ne 0) {
+            Add-Result "Vigil" "FAIL" "start exited $($started.ExitCode); $hint"
         } else {
             foreach ($check in @(
-                    @{ Name = "Vigil API"; Url = "http://localhost:6987/docs"; Codes = @(200) },
-                    @{ Name = "Vigil console"; Url = "http://localhost:6988"; Codes = @(200) })) {
+                    @{ Name = "Vigil API"; Url = $VigilApiUrl },
+                    @{ Name = "Vigil console"; Url = $VigilConsoleUrl })) {
                 try {
-                    $code = Wait-Http $check.Url $check.Codes $TimeoutSeconds
+                    $code = Wait-Http $check.Url @(200) $TimeoutSeconds
                     Add-Result $check.Name "OK" "$($check.Url) answered $code"
                 } catch {
-                    Add-Result $check.Name "FAIL" $_.Exception.Message
+                    Add-Result $check.Name "FAIL" "$($_.Exception.Message); $hint"
                 }
             }
         }

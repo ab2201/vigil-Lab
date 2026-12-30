@@ -1,0 +1,10 @@
+# ~/.config/systemd/user/vigil-detect-deploy.service (inside WSL)
+[Unit]
+Description=Deploy merged vigil-lab detections to Wazuh
+
+[Service]
+Type=oneshot
+# The Wazuh API's certificate is self-signed by default and this call stays on the lab host, so
+# the TLS check is skipped (the tool allows that for localhost only). If you give the API a
+# certificate from your own CA, set WAZUH_CA_FILE in deploy.env and remove the flag.
+ExecStart=%h/vigil-lab-deploy/lab/detections/deploy/deploy-from-main.sh --insecure-localhost

@@ -1,0 +1,11 @@
+# ~/.config/systemd/user/vigil-detect-deploy.timer (inside WSL)
+[Unit]
+Description=Check for merged vigil-lab detections every 15 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
