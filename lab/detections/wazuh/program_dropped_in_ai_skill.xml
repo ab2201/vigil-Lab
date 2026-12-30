@@ -2,7 +2,7 @@
 <!-- Source: Sysmon event 11. Stage: shadow. -->
 <group name="vigil_detections,">
   <rule id="100330" level="3">
-    <if_group>sysmon_event_11</if_group>
+    <if_sid>61613, 92200, 92203</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\.exe$|\.dll$|\.scr$|\.com$|\.pif$|\.hta$|\.lnk$)</field>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\\\\\.claude\\\\skills\\\\|\\\\\.claude\\\\plugins\\\\|\\\\\.codex\\\\skills\\\\|\\\\\.gemini\\\\extensions\\\\)</field>
     <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)(?:\\\\node_modules\\\\|\\\\\.venv\\\\|\\\\venv\\\\)</field>

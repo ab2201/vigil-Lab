@@ -71,3 +71,4 @@ falsepositives:
   - A script of your own that copies settings between machines.
 level: medium
 wazuh_rule_id: 100240
+wazuh_outranks: [92200, 92203]

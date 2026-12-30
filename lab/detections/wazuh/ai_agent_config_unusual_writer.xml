@@ -2,7 +2,7 @@
 <!-- Source: Sysmon event 11. Stage: shadow. -->
 <group name="vigil_detections,">
   <rule id="100240" level="3">
-    <if_group>sysmon_event_11</if_group>
+    <if_sid>61613, 92200, 92203</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\wscript\.exe$|\\\\cscript\.exe$|\\\\mshta\.exe$|\\\\rundll32\.exe$|\\\\regsvr32\.exe$|\\\\curl\.exe$|\\\\certutil\.exe$|\\\\python\.exe$|\\\\pythonw\.exe$|\\\\bun\.exe$|\\\\winword\.exe$|\\\\excel\.exe$|\\\\powerpnt\.exe$|\\\\outlook\.exe$)</field>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\\\\\.cursor\\\\mcp\.json$|\\\\\.vscode\\\\mcp\.json$|\\\\claude_desktop_config\.json$|\\\\\.claude\.json$|\\\\\.claude\\\\settings\.json$|\\\\\.claude\\\\settings\.local\.json$|\\\\\.gemini\\\\settings\.json$|\\\\\.codex\\\\config\.toml$|\\\\\.codeium\\\\windsurf\\\\mcp_config\.json$)</field>
     <description>AI agent configuration written by an unusual program (1 of 3)</description>
@@ -13,7 +13,7 @@
     <group>vigil_shadow,ai_agent_config_unusual_writer,</group>
   </rule>
   <rule id="100241" level="3">
-    <if_group>sysmon_event_11</if_group>
+    <if_sid>61613, 92200, 92203</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\AppData\\\\Local\\\\Temp\\\\|\\\\Downloads\\\\|\\\\Users\\\\Public\\\\)</field>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\\\\\.cursor\\\\mcp\.json$|\\\\\.vscode\\\\mcp\.json$|\\\\claude_desktop_config\.json$|\\\\\.claude\.json$|\\\\\.claude\\\\settings\.json$|\\\\\.claude\\\\settings\.local\.json$|\\\\\.gemini\\\\settings\.json$|\\\\\.codex\\\\config\.toml$|\\\\\.codeium\\\\windsurf\\\\mcp_config\.json$)</field>
     <description>AI agent configuration written by an unusual program (2 of 3)</description>
@@ -24,7 +24,7 @@
     <group>vigil_shadow,ai_agent_config_unusual_writer,</group>
   </rule>
   <rule id="100242" level="3">
-    <if_group>sysmon_event_11</if_group>
+    <if_sid>61613, 92200, 92203</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\\\node\.exe$</field>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\\\\\.cursor\\\\mcp\.json$|\\\\\.vscode\\\\mcp\.json$|\\\\claude_desktop_config\.json$|\\\\\.codeium\\\\windsurf\\\\mcp_config\.json$)</field>
     <description>AI agent configuration written by an unusual program (3 of 3)</description>

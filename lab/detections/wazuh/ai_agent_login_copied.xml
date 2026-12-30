@@ -2,7 +2,7 @@
 <!-- Source: Sysmon event 11. Stage: shadow. -->
 <group name="vigil_detections,">
   <rule id="100270" level="3">
-    <if_group>sysmon_event_11</if_group>
+    <if_sid>61613, 92200, 92203</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)(?:\\\\\.claude\\\\\.credentials\.json$|\\\\\.codex\\\\auth\.json$|\\\\\.gemini\\\\oauth_creds\.json$)</field>
     <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)^[a-z]:\\\\Users\\\\(?:\\\"|[^\\\\"])+\\\\\.(?:claude|codex|gemini)\\\\(?:\\\"|[^\\\\"])+$</field>
     <description>AI agent login file copied to another folder</description>

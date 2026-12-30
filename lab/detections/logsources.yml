@@ -24,8 +24,7 @@ windows:
       source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational)
       base_sid: 61603
       # Stock rules a rule may answer before, by naming them in `wazuh_outranks` (see
-      # README). Id: level. Every level must stay below 5: other tools, such as Shuffle, can be
-      # set to read stock alerts from level 5 up, and Vigil reads them from 7.
+      # README). Id: level. Every level must stay below 7, the lowest Vigil reads.
       weak_stock_rules:
         92004: 4  # PowerShell started cmd
         92021: 3  # PowerShell deleted files (matches the words rm, del, ri, ...)
@@ -43,6 +42,10 @@ windows:
     file_event:
       parent: {if_group: sysmon_event_11}
       source: Sysmon event 11
+      base_sid: 61613
+      weak_stock_rules:
+        92200: 6  # script file under a user folder (.js also matches .json)
+        92203: 6  # PowerShell wrote a script or program (same)
     registry_set:
       parent: {if_group: sysmon_event_13}
       source: Sysmon event 13
