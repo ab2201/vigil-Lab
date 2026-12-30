@@ -7,7 +7,7 @@ def test_bundle_holds_every_deployed_rule_once():
     for det in rules.load_all():
         assert text.count(f"sigma:{det.name} ") >= 1
     ids = deploy.expected_ids()
-    assert {100100, 100101, 100110, 100111, 100120, 100121} <= set(ids)
+    assert {100200, 100201, 100210, 100211, 100220, 100221} <= set(ids)
     assert len(ids) == len(set(ids))
 
 
@@ -24,9 +24,9 @@ def test_deprecated_rules_are_left_out(monkeypatch):
 
 
 def test_shadow_query_filters_rule_ids_and_window():
-    body = shadow.query(["100100", "100101"], 7)
+    body = shadow.query(["100200", "100201"], 7)
     filters = body["query"]["bool"]["filter"]
-    assert {"terms": {"rule.id": ["100100", "100101"]}} in filters
+    assert {"terms": {"rule.id": ["100200", "100201"]}} in filters
     assert {"range": {"timestamp": {"gte": "now-7d"}}} in filters
 
 

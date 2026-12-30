@@ -41,4 +41,4 @@ falsepositives:
   - Software installed per user, or drivers that keep a DLL in ProgramData and start it with rundll32. Add an exception for that DLL's path rather than dropping the folder.
   - Printer or line-of-business software that runs a DLL straight from a file server.
 level: high
-wazuh_rule_id: 100130
+wazuh_rule_id: 100230

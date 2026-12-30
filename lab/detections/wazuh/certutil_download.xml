@@ -1,7 +1,7 @@
 <!-- Generated from rules/certutil_download.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
 <!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
 <group name="vigil_detections,">
-  <rule id="100110" level="3">
+  <rule id="100210" level="3">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:http:\/\/|https:\/\/|ftp:\/\/)</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:urlcache|verifyctl)</field>
@@ -13,7 +13,7 @@
     </mitre>
     <group>vigil_shadow,certutil_download,</group>
   </rule>
-  <rule id="100111" level="3">
+  <rule id="100211" level="3">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:http:\/\/|https:\/\/|ftp:\/\/)</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:urlcache|verifyctl)</field>

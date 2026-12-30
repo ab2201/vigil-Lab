@@ -228,7 +228,7 @@ def check_one(det: Detection, all_dets: List[Detection], api: Any = None) -> Res
                 "wazuh_rule_id is set and in range",
                 False,
                 True,
-                "An integer, a multiple of 10, from 100100 to 109990",
+                "An integer, a multiple of 10, from 100200 to 109990",
             )
         )
     else:

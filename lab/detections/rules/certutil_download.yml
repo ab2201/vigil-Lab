@@ -32,4 +32,4 @@ detection:
 falsepositives:
   - Rare. Some admin scripts fetch certificate revocation lists this way.
 level: high
-wazuh_rule_id: 100110
+wazuh_rule_id: 100210

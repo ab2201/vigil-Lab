@@ -50,7 +50,7 @@ def test_logtest_counts_stock_wins_apart_from_misses():
         if event is first:
             return {"id": "92057", "level": 12, "description": "stock", "groups": ["windows"]}
         if event in det.should_match:
-            return {"id": "100100", "level": 3, "description": "ours", "groups": ["vigil_detections"]}
+            return {"id": "100200", "level": 3, "description": "ours", "groups": ["vigil_detections"]}
         return {"id": "61603", "level": 0, "description": "sysmon 1", "groups": ["sysmon"]}
 
     result = checks.check_one(det, rules.load_all(), FakeLogtest(decide))
@@ -73,7 +73,7 @@ def test_logtest_miss_fails():
 def test_id_clash_is_caught():
     everything = rules.load_all()
     det = ps()
-    det.doc["wazuh_rule_id"] = 100110  # certutil's
+    det.doc["wazuh_rule_id"] = 100210  # certutil's
     result = checks.check_one(det, everything)
     clash = [c for c in result.checks if c.name == "Wazuh ids not used by another rule"][0]
     assert clash.passed is False

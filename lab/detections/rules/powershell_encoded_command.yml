@@ -31,4 +31,4 @@ detection:
 falsepositives:
   - Some management agents (SCCM, RMM tools) run encoded PowerShell; add an exception for the parent process rather than widening the rule.
 level: high
-wazuh_rule_id: 100100
+wazuh_rule_id: 100200
