@@ -7,6 +7,8 @@ A detection named ``<name>`` is four files under ``lab/detections``:
 - ``tests/<name>/should_match.jsonl``: events the rule must catch (known-bad);
 - ``tests/<name>/should_not_match.jsonl``: events it must leave alone (known-good).
 
+An optional ``tests/<name>/live.yml`` holds a harmless command for ``live-test``.
+
 Two fields beside the standard Sigma ones drive deployment:
 
 - ``status`` (standard Sigma): ``experimental`` or ``test`` deploys in **shadow**,
@@ -51,6 +53,7 @@ class Detection:
     doc: Dict[str, Any]
     should_match: List[Dict[str, Any]] = field(default_factory=list)
     should_not_match: List[Dict[str, Any]] = field(default_factory=list)
+    live: Optional[Dict[str, Any]] = None
 
     @property
     def status(self) -> str:
@@ -117,6 +120,10 @@ def load(path: Path) -> Detection:
     det = Detection(name=name, path=path, text=text, doc=doc)
     det.should_match = read_jsonl(det.tests_dir / "should_match.jsonl")
     det.should_not_match = read_jsonl(det.tests_dir / "should_not_match.jsonl")
+    live = det.tests_dir / "live.yml"
+    if live.exists():
+        value = yaml.safe_load(live.read_text(encoding="utf-8"))
+        det.live = value if isinstance(value, dict) else {}
     return det
 
 

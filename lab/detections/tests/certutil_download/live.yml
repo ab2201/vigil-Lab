@@ -1,0 +1,5 @@
+# Harmless command for `python3 -m vigil_detect live-test certutil_download`.
+# Its event is also in should_match.jsonl, so CI proves the rule catches it.
+command: certutil.exe -verifyctl http://127.0.0.1:9/vigil-lab-test-certutil
+marker: vigil-lab-test-certutil
+harmless: asks this same PC for a file on a port where nothing should be listening, so it fails and downloads nothing.

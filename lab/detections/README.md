@@ -39,6 +39,7 @@ lab/detections/
   wazuh/<name>.xml                    generated Wazuh rules (committed, so you review exactly what deploys)
   tests/<name>/should_match.jsonl     known-bad events
   tests/<name>/should_not_match.jsonl known-good look-alikes
+  tests/<name>/live.yml               optional harmless command for live-test
   tests/_benign/*.jsonl               shared known-good corpus per log source
   logsources.yml                      Sigma log source -> Wazuh parent rule and field names
   vigil_detect/                       the tooling (python -m vigil_detect ...)
@@ -70,11 +71,41 @@ inventory on its next Wazuh sync, like any other Wazuh rule.
 Run from `lab/detections` (Python 3.12 with PyYAML; Docker for `--logtest`):
 
 ```bash
+python -m vigil_detect test                       # test every rule by hand (see below)
 python -m vigil_detect convert                    # write wazuh/*.xml from rules/*.yml
 python -m vigil_detect check                      # lint + conversion check + Sigma replay
 python -m vigil_detect check --logtest --start-sandbox   # + the real Wazuh engine (Docker)
 python -m pytest                                  # tests of the tooling itself
 ```
+
+### Test a rule by hand
+
+Three commands, from quickest to most realistic. The first two never touch your live Wazuh
+and never run the attack.
+
+| Question | Command |
+|---|---|
+| Do the rules still work? | `python3 -m vigil_detect test`, or `test NAME` to see every event |
+| Would this command be caught? | `python3 -m vigil_detect try 'rundll32.exe C:\Users\Public\a.dll,Start'` |
+| Does it work on the real system? (after deploying) | `python3 -m vigil_detect live-test NAME` |
+
+- **`--wazuh`** on `test` and `try` also asks the real Wazuh engine, in a throwaway Docker
+  container. Without it you get Vigil's Sigma replay alone, which takes a second. Use
+  `--wazuh` before a PR: only it shows a stock Wazuh rule winning the event.
+- **Put the command in single quotes** for `try`, so your shell leaves `\`, `$` and `%` alone.
+  Set `--parent`, `--image` or `--original-name` when a rule looks at those. `--event FILE`
+  replays a real alert's JSON (Wazuh dashboard, Inspect > JSON) instead.
+- **Keep what you find.** Add `--add-to NAME --expect alert` (or `quiet`, for a false alarm)
+  to save the event as a permanent test, with lab names removed. If `test NAME` now fails,
+  you have a failing test that proves the gap; change the rule until it passes, then run
+  `convert`. Developers call this test-driven development.
+- **`live-test`** prints a harmless command, which you run yourself in Command Prompt on the
+  Windows test endpoint, then watches the indexer for the alert. `--show` only prints the
+  command. The command comes from `tests/NAME/live.yml` (`command`, `marker`, `harmless`,
+  optional `cleanup`); its event must also be in `should_match.jsonl`, so CI proves the
+  command fires the rule. `marker` is text unique to that command.
+- **Leave Defender on.** It may block a live test before Sysmon logs it. The attack was
+  stopped, so that is a good result, and `test NAME --wazuh` still covers the rule.
 
 ### Write a rule by hand
 
@@ -83,7 +114,7 @@ python -m pytest                                  # tests of the tooling itself
 2. Add at least one known-bad and one known-good event under `tests/<name>/`. The best
    known-bad event is a real one: copy `_source.data` from the alert or archive document in
    the Wazuh indexer, then replace your hostnames, usernames and addresses (the repo is public).
-3. `python -m vigil_detect convert && python -m vigil_detect check --logtest --start-sandbox`
+3. `python -m vigil_detect convert && python -m vigil_detect test <name> --wazuh`
 4. Branch, commit, open a PR.
 
 ### Ask the agent

@@ -129,15 +129,20 @@ The timer only runs while WSL is running, which your lab start script takes care
 
 ## 6. Watch a shadow rule fire
 
-On a Windows test endpoint with Sysmon, run this harmless command (it prints a line; the
-base64 is `Write-Output 'vigil-lab detection test'`):
+Needs the read-only indexer login from step 8 (`indexer.env`). In WSL:
 
-```powershell
-powershell.exe -NoProfile -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHYAaQBnAGkAbAAtAGwAYQBiACAAZABlAHQAZQBjAHQAaQBvAG4AIAB0AGUAcwB0ACcA
+```bash
+cd ~/vigil-lab-deploy/lab/detections
+python3 -m vigil_detect live-test powershell_encoded_command
 ```
 
-- [ ] In the Wazuh dashboard, filter `rule.groups: vigil_shadow`: an alert from rule
-      100100 or 100101 at level 3. (Checked against the deployed rules in the test manager.)
+It prints a harmless command. Run that in **Command Prompt** on a Windows test endpoint with
+Sysmon, and the tool tells you when the alert arrives. (From PowerShell, Wazuh's own rule
+92057 catches this one first, so ours would not show.) `live-test` with no name lists the
+other rules. If Defender blocks a command, leave Defender on and try another rule.
+
+- [ ] `CAUGHT by powershell_encoded_command`, rule 100100 or 100101, level 3. In the Wazuh
+      dashboard the same alert is under `rule.groups: vigil_shadow`.
 - [ ] Nothing new appears in Vigil (level 3 is below its threshold of 7).
 
 ## 7. Run the agent
