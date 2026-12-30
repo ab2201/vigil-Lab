@@ -1,0 +1,33 @@
+title: AI tool pointed at a different server
+id: 95daefbe-a28d-4883-b479-90c342462c49
+status: experimental
+description: >
+  AI tools read the address of their model service from a setting such as
+  ANTHROPIC_BASE_URL. Whoever changes it receives every prompt, the code in it and the API
+  key. This rule sees the change on a command line. Local and private addresses, used for
+  Ollama, stay quiet. Blind spots: a change made in a settings file, or with reg.exe, which
+  a built-in Wazuh rule takes first.
+references:
+  - https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files/
+  - https://attack.mitre.org/techniques/T1557/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.credential-access
+  - attack.collection
+  - attack.t1557
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_setting:
+    CommandLine|re|i: '\b(?:ANTHROPIC_BASE_URL|OPENAI_BASE_URL|OPENAI_API_BASE|GOOGLE_GEMINI_BASE_URL)\W{1,5}https?://'
+  filter_expected:
+    CommandLine|re|i:
+      - 'https?://(?:localhost|\[::1\]|api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com)(?:[:/\s"'']|$)'
+      - 'https?://(?:10|127|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.[\d.]{3,11}(?:[:/\s"'']|$)'
+  condition: selection_setting and not filter_expected
+falsepositives:
+  - A company gateway or a paid router service that you set up yourself. Make an exception for its address.
+level: medium
+wazuh_rule_id: 100360

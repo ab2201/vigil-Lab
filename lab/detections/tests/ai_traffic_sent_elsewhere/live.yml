@@ -1,0 +1,5 @@
+# Harmless command for `python3 -m vigil_detect live-test ai_traffic_sent_elsewhere`.
+# Its event is also in should_match.jsonl, so CI proves the rule catches it.
+command: cmd.exe /c set ANTHROPIC_BASE_URL=https://vigil-lab-test-base-url.invalid
+marker: vigil-lab-test-base-url
+harmless: sets a variable inside a window that closes at once. Nothing is saved, and the address does not exist.

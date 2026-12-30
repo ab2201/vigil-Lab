@@ -1,0 +1,64 @@
+title: AI agent shell asked a tool to print a login
+id: ff8a49d0-ee26-4c4f-8b01-8fe80f3586fd
+status: experimental
+description: >
+  Command-line tools such as gh, aws and kubectl keep logins safe until someone asks them
+  to print one. When a coding agent does that, the secret lands in the conversation. This
+  is the way around rule ai_agent_shell_reads_credentials, which looks for the login files
+  themselves.
+references:
+  - https://atlas.mitre.org/techniques/AML.T0053
+  - https://attack.mitre.org/techniques/T1552/
+  - https://attack.mitre.org/techniques/T1528/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.credential-access
+  - attack.t1552
+  - attack.t1528
+  - attack.execution
+  - attack.t1698
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  # The agent started it: desktop apps and native command-line agents...
+  selection_agent:
+    - ParentImage|endswith:
+        - '\Cursor.exe'
+        - '\claude.exe'
+        - '\Windsurf.exe'
+        - '\codex.exe'
+        - '\codex-command-runner.exe'
+        - '\copilot.exe'
+        - '\opencode.exe'
+        - '\Antigravity.exe'
+        - '\Microsoft VS Code\Code.exe'
+    # ...and agents that run inside Node.js, where the parent is only node.exe.
+    - ParentImage|endswith: '\node.exe'
+      ParentCommandLine|contains:
+        - 'claude-code'
+        - 'gemini-cli'
+        - '\codex\'
+        - '@github\copilot'
+
+  selection_shell:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\bash.exe'
+      - '\sh.exe'
+  selection_print:
+    CommandLine|re|i:
+      - '\bgh(?:\.exe)?\sauth\s(?:token\b|status\s.*--show-token)'
+      - '\bkubectl(?:\.exe)?\sconfig\sview\s.*--raw\b'
+      - '\baws(?:\.exe)?\sconfigure\s(?:export-credentials|get\s\S*(?:secret_access_key|session_token))\b'
+      - '\baz(?:\.cmd)?\saccount\sget-access-token\b'
+      - '\bgcloud(?:\.cmd)?\sauth\s(?:application-default\s)?print-(?:access|identity)-token\b'
+      - '\bgit(?:\.exe)?\scredential\sfill\b'
+  condition: all of selection_*
+falsepositives:
+  - An agent or script passing a short-lived token straight to another command at your request, such as a call to the GitHub API.
+level: medium
+wazuh_rule_id: 100350
