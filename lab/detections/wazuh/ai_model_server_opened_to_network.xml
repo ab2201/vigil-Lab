@@ -1,0 +1,28 @@
+<!-- Generated from rules/ai_model_server_opened_to_network.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100300" level="3">
+    <if_sid>61603, 92021, 92025, 92028, 92042, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:OLLAMA_HOST.*0\.0\.0\.0|OLLAMA_HOST.*\[::\]|(?:llama-server|\blms)(?:\.exe)?\b.*\s--(?:host|bind)[=\s]+0\.0\.0\.0)</field>
+    <description>Local AI model server opened to the network (1 of 2)</description>
+    <info type="text">sigma:ai_model_server_opened_to_network id:4bc0ed64-0f97-42c9-8309-040d90a2678a stage:shadow</info>
+    <mitre>
+      <id>T1133</id>
+      <id>T1686</id>
+    </mitre>
+    <group>vigil_shadow,ai_model_server_opened_to_network,</group>
+  </rule>
+  <rule id="100301" level="3">
+    <if_sid>61603, 92021, 92025, 92028, 92042, 92052</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)11434</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)firewall\s+(?:add|set)\s+rule|(?:New|Set)-NetFirewallRule|portproxy\s+add</field>
+    <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)action[=\s]+block</field>
+    <description>Local AI model server opened to the network (2 of 2)</description>
+    <info type="text">sigma:ai_model_server_opened_to_network id:4bc0ed64-0f97-42c9-8309-040d90a2678a stage:shadow</info>
+    <mitre>
+      <id>T1133</id>
+      <id>T1686</id>
+    </mitre>
+    <group>vigil_shadow,ai_model_server_opened_to_network,</group>
+  </rule>
+</group>

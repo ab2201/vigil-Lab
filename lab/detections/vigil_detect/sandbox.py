@@ -28,7 +28,7 @@ from .wazuh_api import WazuhAPI
 
 IMAGE = "wazuh/wazuh-manager:4.14.6"
 CONTAINER = "vigil-detect-sandbox"
-# Not 55000: on the Dell the live Wazuh manager already listens there, and the sandbox
+# Not 55000: on the lab host the live Wazuh manager already listens there, and the sandbox
 # must never be confused with it.
 PORT = 55900
 SANDBOX_USER = "wazuh"
@@ -43,6 +43,11 @@ PATCH = (
     f"sed -i '/<rule id=\"60000\"/,/<\\/rule>/{{s#<decoded_as>windows_eventchannel</decoded_as>#<decoded_as>json</decoded_as>#;/<category>ossec<\\/category>/d}}' {STOCK_WINDOWS}"
     f" && grep -q '<decoded_as>json</decoded_as>' {STOCK_WINDOWS}"
 )
+
+API_CONFIG = "/var/ossec/api/configuration/api.yaml"
+# The API answers 300 requests a minute by default and every test event is one request.
+# Raised in the throwaway container only, or a full run stops halfway with HTTP 429.
+API_LIMIT = f"printf '\\naccess:\\n  max_request_per_minute: 100000\\n' >> {API_CONFIG}"
 
 
 def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -72,10 +77,11 @@ def prepare(api: WazuhAPI, wait: float = 240) -> None:
     done = docker("exec", CONTAINER, "grep", "-c", "vigil-sandbox-patched", STOCK_WINDOWS, check=False)
     if done.stdout.strip() not in ("", "0"):
         return
-    docker(
-        "exec", CONTAINER, "sh", "-c", PATCH + f" && echo '<!-- vigil-sandbox-patched -->' >> {STOCK_WINDOWS}"
-    )
-    api.restart()
+    marker = f"echo '<!-- vigil-sandbox-patched -->' >> {STOCK_WINDOWS}"
+    docker("exec", CONTAINER, "sh", "-c", f"{PATCH} && {API_LIMIT} && {marker}")
+    # Not api.restart(): that leaves the API itself running with its old limit.
+    docker("exec", CONTAINER, "/var/ossec/bin/wazuh-control", "restart")
+    api.token = None
     time.sleep(10)
     api.wait_ready(wait)
 

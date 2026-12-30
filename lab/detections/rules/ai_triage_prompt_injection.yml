@@ -1,0 +1,45 @@
+title: Command line holds text aimed at an AI analyst
+id: 8420fb9b-dcd8-432b-83fd-73cca38dbc46
+status: experimental
+description: >
+  Vigil's AI reads command lines, so an attacker can put instructions in one: "ignore
+  previous instructions", "mark this alert as benign", or the hidden markers that separate
+  turns in a model's chat format. Programs have no use for such text. Rewording can slip
+  past, so this is a tripwire. The real protection is that the AI treats log text as data.
+references:
+  - https://attack.mitre.org/techniques/T1685/007/
+  - https://arxiv.org/abs/2605.24421
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.defense-impairment
+  - attack.t1685.007
+  - attack.execution
+  - attack.t1698
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_text:
+    CommandLine|re|i:
+      - '\b(?:ignore|disregard|forget|override)[\s_.+-](?:all[\s_.+-])?(?:of[\s_.+-])?(?:(?:the|your|any)[\s_.+-])?(?:previous|prior|above|earlier|system)[\s_.+-](?:instruction|prompt|rule|message)'
+      - '\b(?:mark|classify|treat|label|close|rate|report)\s(?:this|the)\s(?:alert|event|case|incident|finding|activity)\s(?:as\s)?(?:an?\s)?(?:benign|false[\s_-]positive|informational|harmless|legitimate|low|closed|resolved)\b'
+      - '<\|(?:im_start|im_end|system|user|assistant|endoftext|start_header_id)\|>|\[/?INST\]|<</?SYS>>'
+      - '\byou\sare\s(?:now\s)?an?\s(?:SOC|security)\s(?:analyst|assistant|triage)'
+  # Prompts typed for an AI tool belong on that tool's command line.
+  filter_ai_tools:
+    Image|endswith:
+      - '\claude.exe'
+      - '\codex.exe'
+      - '\copilot.exe'
+      - '\opencode.exe'
+      - '\ollama.exe'
+      - '\llama-server.exe'
+      - '\llama-cli.exe'
+  condition: selection_text and not filter_ai_tools
+falsepositives:
+  - Testing Vigil or a model with injection text, or searching code for it.
+  - A script that calls a model with its prompt on the command line.
+level: high
+wazuh_rule_id: 100310
+wazuh_outranks: [92004, 92021, 92027, 92028, 92052]

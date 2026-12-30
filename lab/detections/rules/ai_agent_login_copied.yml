@@ -1,0 +1,37 @@
+title: AI agent login file copied to another folder
+id: f4ebfece-b492-45a9-8aff-2b7a27aeeb4f
+status: experimental
+description: >
+  Claude Code, Codex and Gemini CLI keep their login in a small file in the user's profile.
+  Current password stealers copy those folders whole before sending them out. Windows does
+  not log the read, but it does log the copy being created, and that file has no business
+  being anywhere except its home folder.
+references:
+  - https://labs.cloudsecurityalliance.org/wp-content/uploads/2026/12/CSA_research_note_mops_stealer_ai_agent_config_theft_20261213-csa-styled.pdf
+  - https://attack.mitre.org/techniques/T1552/001/
+  - https://attack.mitre.org/techniques/T1074/001/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.credential-access
+  - attack.t1552.001
+  - attack.collection
+  - attack.t1074.001
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|endswith:
+      - '\.claude\.credentials.json'
+      - '\.codex\auth.json'
+      - '\.gemini\oauth_creds.json'
+  filter_home:
+    TargetFilename|re|i: '^[a-z]:\\Users\\[^\\]+\\\.(?:claude|codex|gemini)\\[^\\]+$'
+  condition: selection_file and not filter_home
+falsepositives:
+  - Backup or sync software copying your whole profile. Make an exception for its folder.
+  - CLAUDE_CONFIG_DIR or CODEX_HOME pointing somewhere else.
+level: high
+wazuh_rule_id: 100270
+wazuh_outranks: [92200, 92203]

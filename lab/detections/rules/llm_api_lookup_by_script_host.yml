@@ -1,0 +1,61 @@
+title: Script tool or dropped program looked up an AI model service
+id: 73c11efe-f770-413f-bd5d-2d22c88f3985
+status: experimental
+description: >
+  Some malware asks a public AI model to write its commands while it runs, so nothing
+  suspicious is stored in the file. LameHug did this through Hugging Face. Browsers, agents
+  and editors look these names up all day; script hosts, built-in Windows tools and
+  programs in Temp or Downloads should not. Python and Node.js are left out because most
+  honest AI scripts use them.
+references:
+  - https://www.splunk.com/en_us/blog/security/lamehug-ai-driven-malware-llm-cyber-intrusion-analysis.html
+  - https://attack.mitre.org/techniques/T1071/001/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  service:
+    QueryName:
+      - 'router.huggingface.co'
+      - 'api-inference.huggingface.co'
+      - 'generativelanguage.googleapis.com'
+      - 'api.openai.com'
+      - 'api.anthropic.com'
+      - 'api.x.ai'
+      - 'api.deepseek.com'
+      - 'api.mistral.ai'
+      - 'api.groq.com'
+      - 'api.together.xyz'
+      - 'openrouter.ai'
+  client_tool:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\mshta.exe'
+      - '\rundll32.exe'
+      - '\regsvr32.exe'
+      - '\msbuild.exe'
+      - '\installutil.exe'
+      - '\certutil.exe'
+      - '\bitsadmin.exe'
+      - '\winword.exe'
+      - '\excel.exe'
+  client_folder:
+    Image|contains:
+      - '\AppData\Local\Temp\'
+      - '\Downloads\'
+      - '\Users\Public\'
+  condition: service and (client_tool or client_folder)
+falsepositives:
+  - Your own PowerShell script that calls a model.
+  - An AI application started straight from Downloads.
+level: medium
+wazuh_rule_id: 100320

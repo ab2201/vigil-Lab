@@ -1,0 +1,50 @@
+title: Program file dropped into an AI agent skill or plugin
+id: 72d540df-36c6-4f44-8c48-548fea1ee152
+status: experimental
+description: >
+  Skills and plugins are instructions and small scripts. In 2026 attackers published
+  "improved" copies of popular skills that carried a Windows program and a malicious DLL,
+  and installing the skill was enough to run them. A program file in a skill folder
+  deserves a look.
+references:
+  - https://labs.cloudsecurityalliance.org/wp-content/uploads/2026/12/CSA_research_note_mops_stealer_ai_agent_config_theft_20261213-csa-styled.pdf
+  - https://attack.mitre.org/techniques/T1195/001/
+  - https://attack.mitre.org/techniques/T1204/005/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.initial-access
+  - attack.t1195.001
+  - attack.execution
+  - attack.t1204.005
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_folder:
+    TargetFilename|contains:
+      - '\.claude\skills\'
+      - '\.claude\plugins\'
+      - '\.codex\skills\'
+      - '\.gemini\extensions\'
+  selection_type:
+    TargetFilename|endswith:
+      - '.exe'
+      - '.dll'
+      - '.scr'
+      - '.com'
+      - '.pif'
+      - '.hta'
+      - '.lnk'
+  # Package managers put ordinary programs in these.
+  filter_packages:
+    TargetFilename|contains:
+      - '\node_modules\'
+      - '\.venv\'
+      - '\venv\'
+  condition: all of selection_* and not filter_packages
+falsepositives:
+  - A plugin that ships its own helper program. Check who publishes it, then make an exception for that plugin's folder.
+level: medium
+wazuh_rule_id: 100330
+wazuh_outranks: [92200, 92203]

@@ -1,0 +1,49 @@
+title: Local AI model server started a shell
+id: 58f11419-0f20-4e49-83c1-2b77defff50a
+status: experimental
+description: >
+  Ollama's server and llama.cpp's server load models and answer requests. They start their
+  own model runner and nothing else. A shell or script tool under them suggests that
+  someone broke in through the model server. The ollama command you type yourself, such as
+  "ollama launch", is not the server and stays quiet.
+references:
+  - https://attack.mitre.org/techniques/T1190/
+  - https://attack.mitre.org/techniques/T1059/
+  - https://labs.cloudsecurityalliance.org/research/csa-research-note-exposed-ollama-third-party-occupation-2026/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.execution
+  - attack.t1059
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_server:
+    - ParentImage|endswith: '\ollama.exe'
+      ParentCommandLine|re|i: '\s(?:serve|runner)\b'
+    - ParentImage|endswith:
+        - '\llama-server.exe'
+        - '\ollama_llama_server.exe'
+  selection_child:
+    Image|endswith:
+      - '\cmd.exe'
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\bash.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\mshta.exe'
+      - '\rundll32.exe'
+      - '\regsvr32.exe'
+      - '\certutil.exe'
+      - '\bitsadmin.exe'
+      - '\curl.exe'
+  condition: all of selection_*
+falsepositives:
+  - None known. A future Ollama version could start a helper this way.
+level: high
+wazuh_rule_id: 100290
+wazuh_outranks: [92028, 92052]
