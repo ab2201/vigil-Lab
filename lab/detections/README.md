@@ -172,9 +172,8 @@ event channels today).
 ### When a weak stock rule takes the event first
 
 Wazuh raises one alert per event, and its stock rules answer first. Some of those say very
-little: rule 92052 (level 4) fires whenever anything but Explorer or cmd starts `cmd.exe`,
-and 92200 (level 6) treats every `.json` file as JavaScript. Vigil reads neither, but each
-would keep our shadow rule from ever counting a hit. A rule can name them:
+little: rule 92052 (level 4) fires whenever anything but Explorer or cmd starts `cmd.exe`.
+It would keep our shadow rule from ever counting a hit. A rule can name it:
 
 ```yaml
 wazuh_outranks: [92052]
@@ -182,8 +181,13 @@ wazuh_outranks: [92052]
 
 The converter then hangs our rule under that stock rule as well, so ours answers first. Only
 the ids under `weak_stock_rules` in `logsources.yml` are allowed, and a unit test keeps every
-one below level 7, so this can never take an alert away from Vigil. Use it when `test NAME
---wazuh` says a known-bad event was "caught by a stock Wazuh rule" of level 0 to 6.
+one below level 5. The stock alert is replaced by our level 3 one, and tools such as Shuffle
+may read stock alerts from level 5 up. Use it when `test NAME --wazuh` says a known-bad event
+was "caught by a stock Wazuh rule" of level 0 to 4.
+
+A stock rule at level 5 or 6 keeps its event, so the shadow report undercounts there. Rule
+92200 (level 6) is the main one: it reads `.json` as JavaScript, so it answers for most AI
+agent settings and login files saved under a user folder.
 
 ### Hand-written XML
 

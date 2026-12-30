@@ -47,4 +47,3 @@ falsepositives:
   - A plugin that ships its own helper program. Check who publishes it, then make an exception for that plugin's folder.
 level: medium
 wazuh_rule_id: 100330
-wazuh_outranks: [92200, 92203]

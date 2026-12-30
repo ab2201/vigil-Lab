@@ -34,4 +34,3 @@ falsepositives:
   - CLAUDE_CONFIG_DIR or CODEX_HOME pointing somewhere else.
 level: high
 wazuh_rule_id: 100270
-wazuh_outranks: [92200, 92203]

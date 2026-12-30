@@ -119,8 +119,9 @@ def link_for(doc: Dict[str, Any]) -> Tuple[Dict[str, str], str]:
 
     Wazuh raises one alert per event, and a stock rule at level 0 or 4 can take an event
     before our shadow copy (level 3) is asked. Hanging our rule under that stock rule as
-    well lets it answer first. Only the stock rules listed in logsources.yml qualify: all
-    are below the level Vigil reads, so this can never take an alert away from Vigil."""
+    well lets it answer first, at the cost of that stock alert. Only the stock rules listed
+    in logsources.yml qualify: all are below level 5, so Vigil (7 and up) and tools reading
+    from level 5 lose nothing."""
     link, source = parent(doc.get("logsource") or {})
     wanted = doc.get("wazuh_outranks")
     if wanted is None:

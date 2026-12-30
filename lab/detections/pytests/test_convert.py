@@ -151,7 +151,7 @@ def test_outranks_refuses_anything_but_the_listed_weak_rules(wanted):
         convert.to_wazuh(d)
 
 
-def test_every_weak_stock_rule_is_below_the_level_vigil_reads():
+def test_every_weak_stock_rule_is_below_the_level_other_tools_read():
     for product in logsources().values():
         for category in product["categories"].values():
-            assert all(level < 7 for level in (category.get("weak_stock_rules") or {}).values())
+            assert all(level < 5 for level in (category.get("weak_stock_rules") or {}).values())
