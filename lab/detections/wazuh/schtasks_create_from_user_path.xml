@@ -4,9 +4,9 @@
   <rule id="100220" level="3">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.commandLine" type="pcre2">(?i) \/create </field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\\AppData\\|\\Temp\\|\\Users\\Public\\|\\ProgramData\\|%TEMP%|%APPDATA%)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\\\\AppData\\\\|\\\\Temp\\\\|\\\\Users\\\\Public\\\\|\\\\ProgramData\\\\|%TEMP%|%APPDATA%)</field>
     <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i) \/query</field>
-    <field name="win.eventdata.image" type="pcre2">(?i)\\schtasks\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\schtasks\.exe$</field>
     <description>Scheduled task created to run from a user-writable folder (1 of 2)</description>
     <info type="text">sigma:schtasks_create_from_user_path id:20d26f49-b19f-4b06-9e3c-65e874adcf11 stage:shadow</info>
     <mitre>
@@ -17,7 +17,7 @@
   <rule id="100221" level="3">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.commandLine" type="pcre2">(?i) \/create </field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\\AppData\\|\\Temp\\|\\Users\\Public\\|\\ProgramData\\|%TEMP%|%APPDATA%)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\\\\AppData\\\\|\\\\Temp\\\\|\\\\Users\\\\Public\\\\|\\\\ProgramData\\\\|%TEMP%|%APPDATA%)</field>
     <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i) \/query</field>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^schtasks\.exe$</field>
     <description>Scheduled task created to run from a user-writable folder (2 of 2)</description>

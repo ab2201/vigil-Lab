@@ -33,7 +33,7 @@ def test_values_or_and_fields_and():
     )
     (rule,) = rules_of(convert.to_wazuh(d))
     fields = {f.get("name"): f.text for f in rule.findall("field")}
-    assert fields["win.eventdata.image"] == "(?i)(?:\\\\a\\.exe$|\\\\b\\.exe$)"
+    assert fields["win.eventdata.image"] == r"(?i)(?:\\\\a\.exe$|\\\\b\.exe$)"
     assert fields["win.eventdata.commandLine"] == "(?i)x"
     assert rule.findtext("if_group") == "sysmon_event1"
 
@@ -64,8 +64,8 @@ def test_wildcards_anchors_and_re():
     d = det({"sel": {"CommandLine": "a*b?c", "Image|re": "^C:\\\\x$"}, "condition": "sel"})
     (rule,) = rules_of(convert.to_wazuh(d))
     fields = {f.get("name"): f.text for f in rule.findall("field")}
-    assert fields["win.eventdata.commandLine"] == "(?i)^a.*b.c$"
-    assert fields["win.eventdata.image"] == "^C:\\\\x$"  # |re is case-sensitive, as in Sigma
+    assert fields["win.eventdata.commandLine"] == r"(?i)^a.*b(?:\\\\|\\\"|[^\\\n])c$"
+    assert fields["win.eventdata.image"] == r"^C:\\\\x$"  # |re is case-sensitive, as in Sigma
 
 
 def test_xml_special_characters_never_reach_the_xml():

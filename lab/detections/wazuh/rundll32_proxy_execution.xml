@@ -4,7 +4,7 @@
   <rule id="100230" level="3">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:javascript:|vbscript:|RunHTMLApplication)</field>
-    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\rundll32\.exe$</field>
     <description>Rundll32 used to run a script or a DLL from an unusual place (1 of 8)</description>
     <info type="text">sigma:rundll32_proxy_execution id:dac57941-0148-49c6-8ca7-064269d20070 stage:shadow</info>
     <mitre>
@@ -14,8 +14,8 @@
   </rule>
   <rule id="100231" level="3">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\s"?\\\\[^\\?.]</field>
-    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\s(?:\\\")?\\\\\\\\(?:\\\"|[^\\?.\\"])</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\rundll32\.exe$</field>
     <description>Rundll32 used to run a script or a DLL from an unusual place (2 of 8)</description>
     <info type="text">sigma:rundll32_proxy_execution id:dac57941-0148-49c6-8ca7-064269d20070 stage:shadow</info>
     <mitre>
@@ -25,9 +25,9 @@
   </rule>
   <rule id="100232" level="3">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\\(?:AppData|ProgramData|Downloads|Users\\Public|Windows\\Temp)\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\</field>
-    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
-    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\msiexec\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\\\\(?:AppData|ProgramData|Downloads|Users\\\\Public|Windows\\\\Temp)\\\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\\\</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\rundll32\.exe$</field>
+    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\\\msiexec\.exe$</field>
     <description>Rundll32 used to run a script or a DLL from an unusual place (3 of 8)</description>
     <info type="text">sigma:rundll32_proxy_execution id:dac57941-0148-49c6-8ca7-064269d20070 stage:shadow</info>
     <mitre>
@@ -37,9 +37,9 @@
   </rule>
   <rule id="100233" level="3">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\\(?:AppData|ProgramData|Downloads|Users\\Public|Windows\\Temp)\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\\\\(?:AppData|ProgramData|Downloads|Users\\\\Public|Windows\\\\Temp)\\\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\\\</field>
     <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)zzzzInvokeManagedCustomActionOutOfProc</field>
-    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\rundll32\.exe$</field>
     <description>Rundll32 used to run a script or a DLL from an unusual place (4 of 8)</description>
     <info type="text">sigma:rundll32_proxy_execution id:dac57941-0148-49c6-8ca7-064269d20070 stage:shadow</info>
     <mitre>
@@ -60,7 +60,7 @@
   </rule>
   <rule id="100235" level="3">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\s"?\\\\[^\\?.]</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\s(?:\\\")?\\\\\\\\(?:\\\"|[^\\?.\\"])</field>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^RUNDLL32\.EXE$</field>
     <description>Rundll32 used to run a script or a DLL from an unusual place (6 of 8)</description>
     <info type="text">sigma:rundll32_proxy_execution id:dac57941-0148-49c6-8ca7-064269d20070 stage:shadow</info>
@@ -71,9 +71,9 @@
   </rule>
   <rule id="100236" level="3">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\\(?:AppData|ProgramData|Downloads|Users\\Public|Windows\\Temp)\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\\\\(?:AppData|ProgramData|Downloads|Users\\\\Public|Windows\\\\Temp)\\\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\\\</field>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^RUNDLL32\.EXE$</field>
-    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\msiexec\.exe$</field>
+    <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\\\msiexec\.exe$</field>
     <description>Rundll32 used to run a script or a DLL from an unusual place (7 of 8)</description>
     <info type="text">sigma:rundll32_proxy_execution id:dac57941-0148-49c6-8ca7-064269d20070 stage:shadow</info>
     <mitre>
@@ -83,7 +83,7 @@
   </rule>
   <rule id="100237" level="3">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\\(?:AppData|ProgramData|Downloads|Users\\Public|Windows\\Temp)\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^[^,]*\\\\(?:AppData|ProgramData|Downloads|Users\\\\Public|Windows\\\\Temp)\\\\|^[^,]*%(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|PROGRAMDATA)%\\\\</field>
     <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)zzzzInvokeManagedCustomActionOutOfProc</field>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^RUNDLL32\.EXE$</field>
     <description>Rundll32 used to run a script or a DLL from an unusual place (8 of 8)</description>

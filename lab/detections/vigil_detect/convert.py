@@ -24,6 +24,8 @@ How it maps (a short tour, because Wazuh's rule language is not Sigma's):
 - Each rule hangs off the stock Wazuh rule for its logsource (``logsources.yml``),
   through ``<if_group>`` or ``<if_sid>``, so it only sees the right events.
 - Sigma matches case-insensitively (except ``|re``), hence the ``(?i)`` prefix.
+- Wazuh matches ``win.eventdata`` values with their JSON escapes still in (``C:\\\\Users``,
+  ``\\"``), so patterns on those fields are written for that form (``escaping``).
 - ``<``, ``>`` and ``&`` are written as ``\\x3c``, ``\\x3e``, ``\\x26`` inside patterns,
   so the XML never needs entities (Wazuh's XML reader is not a full XML parser).
 """
@@ -35,6 +37,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from . import escaping
 from .rules import IDS_PER_RULE, RULE_IDS, Detection, logsources
 
 HEADER = "<!-- Generated from rules/{name}.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->"
@@ -114,11 +117,14 @@ def parent(logsource: Dict[str, Any]) -> Tuple[Dict[str, str], str]:
 # --- values -> PCRE2 -----------------------------------------------------------------
 
 
-def _escape(text: str) -> str:
-    """PCRE2-escape ``text`` and keep XML-special characters out of it."""
+def _escape(text: str, escaped: bool = False) -> str:
+    """PCRE2-escape ``text`` and keep XML-special characters out of it. ``escaped``: the
+    field holds JSON-escaped text."""
     out = []
     for ch in text:
-        if ch in "<>&":
+        if escaped and escaping.text(ch):
+            out.append(escaping.text(ch))
+        elif ch in "<>&":
             out.append("\\x%02x" % ord(ch))
         elif ch in ".^$|?*+()[]{}\\/":
             out.append("\\" + ch)
@@ -131,31 +137,37 @@ def _xml_safe_regex(pattern: str) -> str:
     return pattern.replace("<", "\\x3c").replace(">", "\\x3e").replace("&", "\\x26")
 
 
-def _wildcards(value: str) -> str:
+def _wildcards(value: str, escaped: bool = False) -> str:
     """A Sigma plain value with ``*``/``?`` wildcards (``\\*`` is a literal star) as PCRE2."""
     out, i = [], 0
     while i < len(value):
         ch = value[i]
         if ch == "\\" and i + 1 < len(value) and value[i + 1] in "*?\\":
-            out.append(_escape(value[i + 1]))
+            out.append(_escape(value[i + 1], escaped))
             i += 2
             continue
         if ch == "*":
             out.append(".*")
         elif ch == "?":
-            out.append(".")
+            out.append(escaping.regex(".") if escaped else ".")
         else:
-            out.append(_escape(ch))
+            out.append(_escape(ch, escaped))
         i += 1
     return "".join(out)
 
 
-def _value_pattern(value: Any, mods: Sequence[str]) -> str:
+def _value_pattern(value: Any, mods: Sequence[str], escaped: bool = False) -> str:
     if value is None or isinstance(value, (dict, list, bool)):
         raise Unsupported(f"value {value!r} cannot be converted (null, nested or boolean)")
     if "re" in mods:
-        return _xml_safe_regex(str(value))
-    body = _wildcards(str(value))
+        pattern = str(value)
+        if escaped:
+            try:
+                pattern = escaping.regex(pattern)
+            except (escaping.CannotEscape, re.error) as exc:
+                raise Unsupported(f"regex {value!r}: {exc}") from None
+        return _xml_safe_regex(pattern)
+    body = _wildcards(str(value), escaped)
     if "contains" in mods:
         return body
     if "startswith" in mods:
@@ -186,8 +198,9 @@ def field_literals(key: str, value: Any, wazuh_field) -> Term:
     values = value if isinstance(value, list) else [value]
     if not values:
         raise Unsupported(f"{key!r} has an empty value list")
-    patterns = [_value_pattern(v, mods) for v in values]
     target = wazuh_field(name)
+    escaped = target.startswith(escaping.FIELD_PREFIX)
+    patterns = [_value_pattern(v, mods, escaped) for v in values]
     flags = _flags(mods)
     if "all" in mods:
         return tuple(Literal(target, flags + p) for p in patterns)

@@ -38,7 +38,7 @@ from core.detections.engineering.lint import lint_rule
 from core.detections.lint import lint_wazuh
 from core.detections.replay import replay_sigma
 
-from . import convert
+from . import convert, escaping
 from .rules import NAME, RULE_IDS, Detection, benign_events
 
 
@@ -247,6 +247,18 @@ def check_one(det: Detection, all_dets: List[Detection], api: Any = None) -> Res
             bool(det.should_not_match),
             True,
             f"{len(det.should_not_match)} in tests/{det.name}/should_not_match.jsonl",
+        )
+    )
+
+    copied = sum(escaping.plain(e) != e for e in det.should_match + det.should_not_match)
+    checks.append(
+        Check(
+            "Test events are plain Windows text",
+            not copied,
+            True,
+            f"{copied} still have an alert's doubled backslashes: add them with `try --event FILE --add-to {det.name}`"
+            if copied
+            else "",
         )
     )
 

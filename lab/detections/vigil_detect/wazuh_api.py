@@ -23,6 +23,8 @@ import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional
 
+from . import escaping
+
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
@@ -194,13 +196,13 @@ class WazuhAPI:
 
     def logtest(self, events: List[Dict[str, Any]], location: str = "EventChannel") -> List[Dict[str, Any]]:
         """Replay each event (Wazuh's decoded JSON, as under ``data`` in an alert) through
-        one logtest session. Returns each event's final rule: id, level, description, groups."""
+        one logtest session, escaped as a live manager sees them. Returns each event's final rule: id, level, description, groups."""
         token: Optional[str] = None
         results: List[Dict[str, Any]] = []
         try:
             for event in events:
                 body: Dict[str, Any] = {
-                    "event": json.dumps(event),
+                    "event": json.dumps(escaping.live(event)),
                     "log_format": "json",
                     "location": location,
                 }
