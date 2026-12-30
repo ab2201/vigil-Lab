@@ -1,0 +1,46 @@
+title: LSASS memory dumped to steal passwords
+id: 51bf542e-8038-4074-997c-64b34c1eec45
+status: experimental
+description: >
+  LSASS is the Windows process that holds the passwords and tokens of signed-in users. An
+  attacker with administrator rights saves its memory to a file and reads the passwords
+  from it later. This rule covers two ways that need no hacking tool: the MiniDump
+  function in Windows' own comsvcs.dll, by name or by its number (24), and Microsoft's
+  ProcDump pointed at lsass. Blind spots: ProcDump given only a process number, and a dump
+  started through WMI, which a built-in Wazuh rule takes first without alerting.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://attack.mitre.org/techniques/T1218/011/
+author: vigil-lab
+date: 2026-12-30
+tags:
+  - attack.credential-access
+  - attack.t1003.001
+  - attack.stealth
+  - attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  rundll32:
+    - Image|endswith: '\rundll32.exe'
+    - OriginalFileName: 'RUNDLL32.EXE'
+  by_name:
+    CommandLine|contains|all:
+      - 'comsvcs'
+      - 'MiniDump'
+  by_number:
+    CommandLine|re|i: 'comsvcs[^#]{0,20}#\s?[+-]?0*24\b'
+  procdump:
+    - Image|endswith:
+        - '\procdump.exe'
+        - '\procdump64.exe'
+        - '\procdump64a.exe'
+    - OriginalFileName: 'procdump'
+  target_lsass:
+    CommandLine|contains: 'lsass'
+  condition: (rundll32 and (by_name or by_number)) or (procdump and target_lsass)
+falsepositives:
+  - An administrator or Microsoft support collecting an LSASS dump on purpose. Rare, and worth confirming each time.
+level: high
+wazuh_rule_id: 100340

@@ -1,0 +1,15 @@
+<!-- Generated from rules/ai_traffic_sent_elsewhere.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100360" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(?:ANTHROPIC_BASE_URL|OPENAI_BASE_URL|OPENAI_API_BASE|GOOGLE_GEMINI_BASE_URL)(?:\\\\|\\\"|[^\w\\"]){1,5}https?://</field>
+    <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)(?:https?://(?:localhost|\[::1\]|api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com)(?:(?:\\\"|[:/\s'])|$)|https?://(?:10|127|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.[\d.]{3,11}(?:(?:\\\"|[:/\s'])|$))</field>
+    <description>AI tool pointed at a different server</description>
+    <info type="text">sigma:ai_traffic_sent_elsewhere id:95daefbe-a28d-4883-b479-90c342462c49 stage:shadow</info>
+    <mitre>
+      <id>T1557</id>
+    </mitre>
+    <group>vigil_shadow,ai_traffic_sent_elsewhere,</group>
+  </rule>
+</group>

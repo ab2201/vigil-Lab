@@ -1,0 +1,78 @@
+<!-- Generated from rules/lsass_memory_dump.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100340" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)MiniDump</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)comsvcs</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\rundll32\.exe$</field>
+    <description>LSASS memory dumped to steal passwords (1 of 6)</description>
+    <info type="text">sigma:lsass_memory_dump id:51bf542e-8038-4074-997c-64b34c1eec45 stage:shadow</info>
+    <mitre>
+      <id>T1003.001</id>
+      <id>T1218.011</id>
+    </mitre>
+    <group>vigil_shadow,lsass_memory_dump,</group>
+  </rule>
+  <rule id="100341" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)comsvcs(?:\\\\|\\\"|[^#\\"]){0,20}#\s?[+-]?0*24\b</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\rundll32\.exe$</field>
+    <description>LSASS memory dumped to steal passwords (2 of 6)</description>
+    <info type="text">sigma:lsass_memory_dump id:51bf542e-8038-4074-997c-64b34c1eec45 stage:shadow</info>
+    <mitre>
+      <id>T1003.001</id>
+      <id>T1218.011</id>
+    </mitre>
+    <group>vigil_shadow,lsass_memory_dump,</group>
+  </rule>
+  <rule id="100342" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)MiniDump</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)comsvcs</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^RUNDLL32\.EXE$</field>
+    <description>LSASS memory dumped to steal passwords (3 of 6)</description>
+    <info type="text">sigma:lsass_memory_dump id:51bf542e-8038-4074-997c-64b34c1eec45 stage:shadow</info>
+    <mitre>
+      <id>T1003.001</id>
+      <id>T1218.011</id>
+    </mitre>
+    <group>vigil_shadow,lsass_memory_dump,</group>
+  </rule>
+  <rule id="100343" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)comsvcs(?:\\\\|\\\"|[^#\\"]){0,20}#\s?[+-]?0*24\b</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^RUNDLL32\.EXE$</field>
+    <description>LSASS memory dumped to steal passwords (4 of 6)</description>
+    <info type="text">sigma:lsass_memory_dump id:51bf542e-8038-4074-997c-64b34c1eec45 stage:shadow</info>
+    <mitre>
+      <id>T1003.001</id>
+      <id>T1218.011</id>
+    </mitre>
+    <group>vigil_shadow,lsass_memory_dump,</group>
+  </rule>
+  <rule id="100344" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)lsass</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\procdump\.exe$|\\\\procdump64\.exe$|\\\\procdump64a\.exe$)</field>
+    <description>LSASS memory dumped to steal passwords (5 of 6)</description>
+    <info type="text">sigma:lsass_memory_dump id:51bf542e-8038-4074-997c-64b34c1eec45 stage:shadow</info>
+    <mitre>
+      <id>T1003.001</id>
+      <id>T1218.011</id>
+    </mitre>
+    <group>vigil_shadow,lsass_memory_dump,</group>
+  </rule>
+  <rule id="100345" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)lsass</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^procdump$</field>
+    <description>LSASS memory dumped to steal passwords (6 of 6)</description>
+    <info type="text">sigma:lsass_memory_dump id:51bf542e-8038-4074-997c-64b34c1eec45 stage:shadow</info>
+    <mitre>
+      <id>T1003.001</id>
+      <id>T1218.011</id>
+    </mitre>
+    <group>vigil_shadow,lsass_memory_dump,</group>
+  </rule>
+</group>

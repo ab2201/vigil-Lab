@@ -1,0 +1,33 @@
+<!-- Generated from rules/ai_agent_prints_login.yml by `python -m vigil_detect convert`. Do not edit: edit the Sigma rule. -->
+<!-- Source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational). Stage: shadow. -->
+<group name="vigil_detections,">
+  <rule id="100350" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\bgh(?:\.exe)?\sauth\s(?:token\b|status\s.*--show-token)|\bkubectl(?:\.exe)?\sconfig\sview\s.*--raw\b|\baws(?:\.exe)?\sconfigure\s(?:export-credentials|get\s\S*(?:secret_access_key|session_token))\b|\baz(?:\.cmd)?\saccount\sget-access-token\b|\bgcloud(?:\.cmd)?\sauth\s(?:application-default\s)?print-(?:access|identity)-token\b|\bgit(?:\.exe)?\scredential\sfill\b)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\bash\.exe$|\\\\sh\.exe$)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:\\\\Cursor\.exe$|\\\\claude\.exe$|\\\\Windsurf\.exe$|\\\\codex\.exe$|\\\\codex-command-runner\.exe$|\\\\copilot\.exe$|\\\\opencode\.exe$|\\\\Antigravity\.exe$|\\\\Microsoft VS Code\\\\Code\.exe$)</field>
+    <description>AI agent shell asked a tool to print a login (1 of 2)</description>
+    <info type="text">sigma:ai_agent_prints_login id:ff8a49d0-ee26-4c4f-8b01-8fe80f3586fd stage:shadow</info>
+    <mitre>
+      <id>T1552</id>
+      <id>T1528</id>
+      <id>T1698</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_prints_login,</group>
+  </rule>
+  <rule id="100351" level="3">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\bgh(?:\.exe)?\sauth\s(?:token\b|status\s.*--show-token)|\bkubectl(?:\.exe)?\sconfig\sview\s.*--raw\b|\baws(?:\.exe)?\sconfigure\s(?:export-credentials|get\s\S*(?:secret_access_key|session_token))\b|\baz(?:\.cmd)?\saccount\sget-access-token\b|\bgcloud(?:\.cmd)?\sauth\s(?:application-default\s)?print-(?:access|identity)-token\b|\bgit(?:\.exe)?\scredential\sfill\b)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$|\\\\cmd\.exe$|\\\\bash\.exe$|\\\\sh\.exe$)</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)(?:claude-code|gemini-cli|\\\\codex\\\\|@github\\\\copilot)</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\node\.exe$</field>
+    <description>AI agent shell asked a tool to print a login (2 of 2)</description>
+    <info type="text">sigma:ai_agent_prints_login id:ff8a49d0-ee26-4c4f-8b01-8fe80f3586fd stage:shadow</info>
+    <mitre>
+      <id>T1552</id>
+      <id>T1528</id>
+      <id>T1698</id>
+    </mitre>
+    <group>vigil_shadow,ai_agent_prints_login,</group>
+  </rule>
+</group>
