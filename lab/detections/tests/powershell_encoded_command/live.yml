@@ -1,0 +1,5 @@
+# Harmless command for `python3 -m vigil_detect live-test powershell_encoded_command`.
+# Its event is also in should_match.jsonl, so CI proves the rule catches it.
+command: powershell.exe -NoProfile -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHYAaQBnAGkAbAAtAGwAYQBiACAAZABlAHQAZQBjAHQAaQBvAG4AIAB0AGUAcwB0ACcA
+marker: VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHYAaQBnAGkAbAAtAGwAYQBiACAAZABlAHQAZQBjAHQAaQBvAG4AIAB0AGUAcwB0ACcA
+harmless: prints the line "vigil-lab detection test"; that is all the base64 text says.

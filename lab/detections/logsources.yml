@@ -1,0 +1,49 @@
+# How a Sigma logsource maps onto Wazuh's stock ruleset (checked on Wazuh 4.14.6).
+#
+# Each entry names the stock rule or group a converted rule hangs off (its parent),
+# so it is only evaluated on the right events, and how Sigma field names become the
+# fields Wazuh decodes. Windows events reach Wazuh as JSON under "win": Sigma's
+# "CommandLine" is Wazuh's "win.eventdata.commandLine" (first letter lowercased).
+#
+# A logsource missing here cannot be converted: write its Wazuh XML by hand (see
+# README, "Hand-written XML").
+
+windows:
+  # Fields read from win.system rather than win.eventdata.
+  system_fields:
+    EventID: win.system.eventID
+    Channel: win.system.channel
+    Provider_Name: win.system.providerName
+    Computer: win.system.computer
+  # Sigma names whose Wazuh name is not just the first letter lowercased.
+  field_overrides: {}
+  default_prefix: win.eventdata.
+  categories:
+    process_creation:
+      parent: {if_group: sysmon_event1}
+      source: Sysmon event 1 (Microsoft-Windows-Sysmon/Operational)
+    network_connection:
+      parent: {if_group: sysmon_event3}
+      source: Sysmon event 3
+    image_load:
+      parent: {if_group: sysmon_event7}
+      source: Sysmon event 7
+    file_event:
+      parent: {if_group: sysmon_event_11}
+      source: Sysmon event 11
+    registry_set:
+      parent: {if_group: sysmon_event_13}
+      source: Sysmon event 13
+    dns_query:
+      parent: {if_group: sysmon_event_22}
+      source: Sysmon event 22
+    ps_script:
+      parent: {if_sid: "91801"}
+      source: PowerShell Operational channel (match EventID 4104 in the rule)
+  services:
+    security:
+      parent: {if_sid: "60001"}
+      source: Security channel (match the EventID in the rule)
+    sysmon:
+      parent: {if_sid: "60004"}
+      source: Sysmon channel (match the EventID in the rule)

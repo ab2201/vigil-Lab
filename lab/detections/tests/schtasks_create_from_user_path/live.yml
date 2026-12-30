@@ -1,0 +1,6 @@
+# Harmless command for `python3 -m vigil_detect live-test schtasks_create_from_user_path`.
+# Its event is also in should_match.jsonl, so CI proves the rule catches it.
+command: schtasks.exe /create /tn vigil-lab-test-schtasks /sc once /tr C:\Users\Public\vigil-lab-test-schtasks.exe
+marker: vigil-lab-test-schtasks
+harmless: asks for a one-time task but leaves out the start time, so schtasks should refuse and create nothing. The program it names does not exist either.
+cleanup: schtasks.exe /delete /tn vigil-lab-test-schtasks /f   (an error here means there was nothing to remove)
