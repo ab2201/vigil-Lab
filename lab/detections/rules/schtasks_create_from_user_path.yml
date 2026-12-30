@@ -35,4 +35,4 @@ detection:
 falsepositives:
   - Per-user updaters (browsers, chat clients) that install under AppData and register their own tasks.
 level: medium
-wazuh_rule_id: 100120
+wazuh_rule_id: 100220

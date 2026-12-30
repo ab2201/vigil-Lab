@@ -376,9 +376,9 @@ def techniques(doc: Dict[str, Any]) -> List[str]:
 def to_wazuh(det: Detection) -> str:
     """The Wazuh rule file for ``det``. Raises Unsupported when it cannot be converted."""
     if det.rule_id is None:
-        raise Unsupported("wazuh_rule_id is missing (an integer, a multiple of 10, 100100-109990)")
+        raise Unsupported("wazuh_rule_id is missing (an integer, a multiple of 10, 100200-109990)")
     if det.rule_id not in RULE_IDS:
-        raise Unsupported(f"wazuh_rule_id {det.rule_id} is not a multiple of 10 in 100100-109990")
+        raise Unsupported(f"wazuh_rule_id {det.rule_id} is not a multiple of 10 in 100200-109990")
     if det.stage == "off":
         raise Unsupported(f"status {det.status!r} is not deployed")
     dnf = detection_dnf(det.doc)

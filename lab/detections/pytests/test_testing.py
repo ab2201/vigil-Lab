@@ -89,7 +89,7 @@ def test_a_live_test_that_a_stock_rule_wins_fails():
     class Api:
         def logtest(self, events):
             stock = {"id": "92057", "level": 12, "description": "stock", "groups": []}
-            ours = {"id": "100130", "level": 3, "description": "", "groups": ["vigil_detections"]}
+            ours = {"id": "100230", "level": 3, "description": "", "groups": ["vigil_detections"]}
             none = {"id": "", "level": None, "description": "", "groups": []}
             return [stock if e is command else ours if e in det.should_match else none for e in events]
 
@@ -111,8 +111,8 @@ def hit(rule_id):
 
 
 def test_live_test_outcomes(monkeypatch, tmp_path, capsys):
-    code, out = live(monkeypatch, tmp_path, [hit("92000"), hit("100133")], capsys)
-    assert code == 0 and "CAUGHT by rundll32_proxy_execution, rule 100133" in out
+    code, out = live(monkeypatch, tmp_path, [hit("92000"), hit("100233")], capsys)
+    assert code == 0 and "CAUGHT by rundll32_proxy_execution, rule 100233" in out
     code, out = live(monkeypatch, tmp_path, [hit("92000")], capsys)
     assert code == 1 and "CAUGHT BY A STOCK RULE" in out
     code, out = live(monkeypatch, tmp_path, [], capsys)

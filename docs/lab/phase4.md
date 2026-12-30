@@ -141,7 +141,7 @@ Sysmon, and the tool tells you when the alert arrives. (From PowerShell, Wazuh's
 92057 catches this one first, so ours would not show.) `live-test` with no name lists the
 other rules. If Defender blocks a command, leave Defender on and try another rule.
 
-- [ ] `CAUGHT by powershell_encoded_command`, rule 100100 or 100101, level 3. In the Wazuh
+- [ ] `CAUGHT by powershell_encoded_command`, rule 100200 or 100201, level 3. In the Wazuh
       dashboard the same alert is under `rule.groups: vigil_shadow`.
 - [ ] Nothing new appears in Vigil (level 3 is below its threshold of 7).
 

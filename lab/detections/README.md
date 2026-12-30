@@ -110,7 +110,7 @@ and never run the attack.
 ### Write a rule by hand
 
 1. Add `rules/<name>.yml` (copy a starter rule). Set `status: experimental` and the next free
-   `wazuh_rule_id` (multiples of 10 from 100100; the agent picks one for you).
+   `wazuh_rule_id` (multiples of 10 from 100200; the agent picks one for you).
 2. Add at least one known-bad and one known-good event under `tests/<name>/`. The best
    known-bad event is a real one: copy `_source.data` from the alert or archive document in
    the Wazuh indexer, then replace your hostnames, usernames and addresses (the repo is public).

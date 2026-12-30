@@ -35,9 +35,10 @@ TESTS_DIR = DETECTIONS / "tests"
 BENIGN_DIR = TESTS_DIR / "_benign"
 LOGSOURCES = DETECTIONS / "logsources.yml"
 
-# Wazuh keeps 100000-120000 for local rules. Converted rules take 100100-109990;
+# Wazuh keeps 100000-120000 for local rules. 100100-100199 belongs to the lab's own tuning
+# rules on the manager (local_rules_soc.xml), so converted rules take 100200-109990;
 # 110000 and up is left for hand-written XML.
-RULE_IDS = range(100100, 110000, 10)
+RULE_IDS = range(100200, 110000, 10)
 IDS_PER_RULE = 10
 NAME = re.compile(r"^[a-z0-9][a-z0-9_]{2,63}$")
 
