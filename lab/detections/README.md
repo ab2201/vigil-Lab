@@ -112,8 +112,10 @@ and never run the attack.
 1. Add `rules/<name>.yml` (copy a starter rule). Set `status: experimental` and the next free
    `wazuh_rule_id` (multiples of 10 from 100200; the agent picks one for you).
 2. Add at least one known-bad and one known-good event under `tests/<name>/`. The best
-   known-bad event is a real one: copy `_source.data` from the alert or archive document in
-   the Wazuh indexer, then replace your hostnames, usernames and addresses (the repo is public).
+   known-bad event is a real one: save the alert or archive document from the Wazuh indexer
+   and add it with `try --event FILE --expect alert --add-to <name>`, which removes your
+   hostnames, usernames and addresses (the repo is public) and turns its doubled backslashes
+   back into plain Windows text.
 3. `python -m vigil_detect convert && python -m vigil_detect test <name> --wazuh`
 4. Branch, commit, open a PR.
 
@@ -182,6 +184,12 @@ alert per event and tries stock rules first, so ours never fires on those. CI re
 "covered by stock" instead of failing: it is not a gap, but it tells you which part of a new
 rule actually adds coverage (here, `-verifyctl` downloads). It also shows a shadow rule cannot
 hide a stock alert.
+
+The first live deploy showed that a manager matches Windows values with their JSON escapes
+left in: `C:\Users` is `C:\\Users`, and `"` is `\"`. Rules and test events here stay in plain
+Windows text. The converter writes the Wazuh patterns for the escaped form and the logtest
+replay escapes each event the same way (`vigil_detect/escaping.py`). Hand-written XML has to
+match the escaped form itself.
 
 One sandbox-only adjustment: logtest cannot send events on the Windows agent's internal
 queue, so the throwaway test container has its stock rule 60000 edited to accept the JSON

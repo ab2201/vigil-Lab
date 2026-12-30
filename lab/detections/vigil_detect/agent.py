@@ -38,7 +38,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
-from . import EVAL, gitops, rules
+from . import EVAL, escaping, gitops, rules
 from .sanitize import sanitize
 
 PROMPT_VERSION = "detect-v1"
@@ -109,13 +109,13 @@ def system_prompt() -> str:
 
 
 def alert_event(alert: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """The decoded event inside a Wazuh alert (indexer hit, alert, or bare event)."""
+    """The decoded event inside a Wazuh alert (indexer hit, alert, or bare event), in plain text."""
     source = alert.get("_source") if isinstance(alert.get("_source"), dict) else alert
     data = source.get("data") if isinstance(source.get("data"), dict) else None
     if data and "win" in data:
-        return {"win": data["win"]}
+        return escaping.plain({"win": data["win"]})
     if "win" in source:
-        return {"win": source["win"]}
+        return escaping.plain({"win": source["win"]})
     return None
 
 

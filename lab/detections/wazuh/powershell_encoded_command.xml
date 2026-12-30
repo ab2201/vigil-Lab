@@ -4,7 +4,7 @@
   <rule id="100200" level="3">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](e|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand|ec)\s+[a-z0-9+/=]{16,}</field>
-    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\powershell\.exe$|\\pwsh\.exe$)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:\\\\powershell\.exe$|\\\\pwsh\.exe$)</field>
     <description>PowerShell started with an encoded command (1 of 2)</description>
     <info type="text">sigma:powershell_encoded_command id:cf69b826-f7f8-4cf3-b097-0a31d76f43d9 stage:shadow</info>
     <mitre>
