@@ -717,6 +717,15 @@ const INTEGRATIONS: IntegrationMetadata[] = [
         helpText: 'Wazuh indexer only: ingest alerts at or above this rule level (1-16). Applies when Kibana URL is blank.',
       },
       {
+        name: 'exclude_rule_groups',
+        label: 'Excluded Rule Groups (Wazuh)',
+        type: 'text',
+        required: false,
+        default: 'sca',
+        placeholder: 'sca',
+        helpText: 'Wazuh indexer only: comma-separated rule groups never ingested. The default, sca, drops Security Configuration Assessment results, which are hardening findings rather than detections. Enter none to ingest every group.',
+      },
+      {
         name: 'verify_ssl',
         label: 'Verify SSL Certificate',
         type: 'boolean',

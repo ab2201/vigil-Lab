@@ -22,6 +22,10 @@ ELASTIC = register_descriptor(
             IntegrationField("kibana_url"),
             IntegrationField("index_pattern"),
             IntegrationField("min_rule_level", value_type="int"),
+            # Wazuh rule groups never ingested, comma separated. "sca" drops
+            # Security Configuration Assessment results: posture findings,
+            # not detections, and many of them sit at level 7.
+            IntegrationField("exclude_rule_groups", default="sca"),
             IntegrationField("verify_ssl", value_type="bool"),
             IntegrationField("ca_cert_path"),
             # Searches Vigil's rule checks may send Elasticsearch per hour.

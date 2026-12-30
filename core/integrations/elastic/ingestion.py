@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 # calling an alert significant.
 DEFAULT_MIN_RULE_LEVEL = 7
 MAX_RULE_LEVEL = 16
+DEFAULT_EXCLUDED_RULE_GROUPS = ("sca",)
 
 # Vigil's case status, and the Elastic Security alert status it maps to.
 # Anything else is sent as itself.
@@ -67,6 +68,28 @@ def min_rule_level_from_config(config: Mapping[str, Any]) -> int:
         return max(1, min(MAX_RULE_LEVEL, int(level)))
     except (TypeError, ValueError):
         return DEFAULT_MIN_RULE_LEVEL
+
+
+def excluded_rule_groups_from_config(config: Mapping[str, Any]) -> List[str]:
+    """Wazuh rule groups to leave out of ingestion, defaulting to ``sca``.
+
+    Security Configuration Assessment (SCA) results are hardening findings,
+    not detections, and the "check failed" rule sits at level 7, so they pass
+    the default minimum level and flood triage. A comma-separated string or
+    a list; a value of ``-`` or ``none`` ingests every group.
+    """
+    raw = config.get("exclude_rule_groups")
+    if raw is None:
+        return list(DEFAULT_EXCLUDED_RULE_GROUPS)
+    items = raw if isinstance(raw, list) else str(raw).split(",")
+    groups: List[str] = []
+    for item in items:
+        name = str(item).strip()
+        if name and name not in groups:
+            groups.append(name)
+    if [g.lower() for g in groups] in (["-"], ["none"]):
+        return []
+    return groups or list(DEFAULT_EXCLUDED_RULE_GROUPS)
 
 
 def _rule_level(level: Any) -> Optional[int]:
@@ -155,6 +178,7 @@ class ElasticIngestion(SIEMIngestionService):
         self.siem_name = "Elastic Security"
         self.config = resolve(ELASTIC, integration_id=integration_id)
         self.min_rule_level = min_rule_level_from_config(self.config)
+        self.excluded_rule_groups = excluded_rule_groups_from_config(self.config)
         self._elastic_service: Optional[ElasticService] = None
 
     def _get_elastic_service(self) -> Optional[ElasticService]:
@@ -237,6 +261,10 @@ class ElasticIngestion(SIEMIngestionService):
                 time_filter["bool"]["filter"].append(
                     {"range": {"rule.level": {"gte": self.min_rule_level}}}
                 )
+                if self.excluded_rule_groups:
+                    time_filter["bool"]["must_not"] = [
+                        {"terms": {"rule.groups": self.excluded_rule_groups}}
+                    ]
                 result = await svc.search(
                     query=time_filter,
                     size=limit,

@@ -1,0 +1,28 @@
+name: Lab Windows script
+
+# Runs Start-Lab.ps1 against a stand-in wsl.exe, in the PowerShell that ships with Windows
+# (5.1) and in PowerShell 7. No WSL, Docker or lab machine is involved.
+
+on:
+  pull_request:
+    paths:
+      - 'lab/windows/**'
+      - '.github/workflows/lab-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Start-Lab.ps1 (stand-in WSL)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Windows PowerShell 5.1
+        shell: powershell
+        run: .\lab\windows\tests\Test-StartLab.ps1
+      - name: PowerShell 7
+        shell: pwsh
+        run: .\lab\windows\tests\Test-StartLab.ps1

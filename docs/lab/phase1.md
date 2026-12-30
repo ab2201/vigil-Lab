@@ -10,6 +10,8 @@ Placeholders: `VIGIL-HOST` is the machine running Vigil, `MODEL-HOST` the machin
 - [ ] Pin a Vigil release: `git fetch upstream --tags && git checkout -b lab/v<version> v<version>` (add `upstream` with `git remote add upstream https://github.com/Vigil-SOC/vigil`). `main` is a development branch.
 - [ ] Decide where Vigil runs on VIGIL-HOST: WSL2 (untested upstream) or an Ubuntu VM. An Ubuntu VM avoids the WSL2 networking issues with Ollama listed in the main README.
 
+After a reboot, `lab/windows/Start-Lab.ps1` starts WSL, Docker, Wazuh and Vigil on the lab host and checks Ollama; see [lab/windows/README.md](../../lab/windows/README.md).
+
 ## 1. Lock down Ollama, then connect it
 
 Ollama has no authentication. The simplest safe setup keeps it listening only on MODEL-HOST's loopback and reaches it through an SSH tunnel, so it is never on your network at all:
@@ -40,6 +42,7 @@ Wazuh alerts come off the Wazuh indexer through Vigil's **Elastic** integration 
    - `index_pattern`: `wazuh-alerts-4.x-*`
    - `kibana_url`: leave empty (empty means "read the index directly")
    - `min_rule_level`: `7` (the default; lower it only to test)
+   - `exclude_rule_groups`: `sca` (the default). Security Configuration Assessment results are hardening findings, not detections, and the "check failed" rule is level 7, so without this they fill triage. Add more groups comma separated; `none` ingests everything.
    - `verify_ssl`: on, with `ca_cert_path` pointing at the Wazuh root CA
 3. **Settings → Integrations → Wazuh**: the server API user described in [wazuh-api-user.md](../wazuh-api-user.md) (read-only, plus logtest). Not the indexer user.
 4. Start with the SOC daemon: `./start.sh -d`. It polls the sources and auto-triages new findings.
