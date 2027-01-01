@@ -16,7 +16,7 @@ Short records of what was chosen for the lab, why, and what was ruled out. Read 
 | [0010](0010-outranking-stock-rules.md) | Let our rules answer before weak stock rules | Accepted | 2026-12-30 |
 | [0011](0011-retire-shuffle-and-iris.md) | Retire Shuffle and DFIR-IRIS | Accepted | 2026-12-16 (IRIS), 2026-12-30 (Shuffle) |
 | [0012](0012-isolated-lab-range.md) | Build the test range on a separate machine | Accepted, not built yet | 2026-12-15 |
-| [0013](0013-evidence-standard.md) | Collect evidence under RFC 3227 and NIST SP 800-86 | Proposed | 2026-12-15 |
+| [0013](0013-evidence-standard.md) | Collect evidence under RFC 3227 and NIST SP 800-86 | Accepted, not built yet | 2026-12-30 |
 | [0014](0014-public-repo-privacy.md) | Keep private details out of this repository | Accepted | 2026-12-16 |
 
 Records 0001 to 0014 were written on 2026-12-31 from project notes, the build plan and merged pull requests. Dates are when the decision was made or merged.
